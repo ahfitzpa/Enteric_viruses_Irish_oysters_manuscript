@@ -1,0 +1,1106 @@
+---
+title: "Comparison of multiple imputation methods for LOQ/LOD qPCR data"
+author: "Amy H Fitzpatrick"
+date: "26/4/2019"
+output:
+  html_document:
+      self_contained: no
+      highlight: zenburn
+      theme: sandstone
+      toc: yes
+      number_sections: true
+---
+Set file up by indicating the working directory
+
+Install and/or loads libraries required to work functions in this rmarkdown notebook. 
+
+```{r libraries, echo=FALSE, warning=FALSE, message=FALSE}
+source('libraries.R')
+```
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+stringsAsFactors = F 
+options(digits=2)
+```
+
+## LOQ/LOD data in qPCR
+Handling data below the limit of detection or missing data is an issue across many scienific disciplines. Many approaches have been taken to address this in clinical trial data analysis, disease progression in epidemiology and often in microbiology where plate couns are 'too numerous to count'. 
+
+Limits of detection and quanitification used in the Marine Institute (MI) shellfish microbiology qPCRs methods have been defined following guidance from [CEFAS](https://eurlcefas.org/media/13957/lod-and-loq-guidance-note-v2.pdf). As per the document the limit of detection is based on a complementary log model (LOD~p~) (Wilrich and Wilrich et al., 2009) and the limit of quantification is defined as the lowest level above the LOD_95 where the standard deviation of the log-transformed results is $<$0.33.
+
+## Censored data analysis in R
+Refer to Canales et al., 2018 and Chen et al., 2013 for further information on left censored data. 
+
+Left censored data refers to data that is known to be below a certain value, so for example our LOQ or LOD for the norovirus or sapovirus RT-qPCR assays at the MI. This is a common issue in environmental surveillance studies and much of the current literature disuades from use of substitution methods for $<$LOQ/$<$LOD data points. Pouillot et al., 2015 reviewed survival analysis, bayesian interferance and traditional subsitution methods for environmental data on norovirus and male-specific coliphage and was later applied in a QMRA study by Duret et al., 2017. 
+
+Canales et al., 2018 have assessed the impact of multiple imputation and substitution methods, at varying degrees of censoring on QMRA outputs, when working with adenovirus concentration data. The higher the degree of censoring required (samples $<$LOQ/LOD) the greater the impact the multiple imputation or substitution method had on the QMRA output. 
+
+## Distribution fitting in R
+The fitdistR plus package is an excellent package in R which allows ditribution fitting methods to be applied to continuous or discrete data, censored and non-censored data. Goodness of fit estimates and model assessment estimates are available for fitdistRplus objects. 
+
+From current knowledge, we know that NoV is log normally distributed in a batch, so for the purpose of etimating the LOD/LOD data points, it is only a matter of choosing the shape parameters. They can be taken from the fitting done for the FoVIRA complete dataset or using the shape parameters from Kevin Hunt's PhD thesis. 
+
+Sapovirus was not reviewed under Hunt (2019) so I applied fitdistRplus fitdistcens funcion to the SaV dataset. See the R code below for how the FoVIRA dataset was loaded into R. Columns not necessary for downstream analysis were removed and the overall dataset divided into production area and end product, as while both demonstrate log normal distribution of viruses, the shape parameters are different. If you wish to see the R script used to clean and arrange the data for downstream analysis, please go to the sections that look like the image below and change echo = T. 
+
+```{r prep_data, eval=T, echo=T, tidy = T,message=FALSE, warning=FALSE}
+#load virus rawdata
+FoVIRA <- read.xlsx("./rawdata020419.xlsx", sheetIndex = 1)
+
+# keep only necessary columns of virus data
+FoVIRA <- FoVIRA[,c(1,3,7,11,12,17,20,22,25,28,29,33)]
+
+#rename date.sampled to date
+names(FoVIRA)[names(FoVIRA)=="Date.sampled"] <- "date"
+
+#  use zoo library change date data to monthly insteaad of daily
+FoVIRA <- FoVIRA %<>% mutate(date = zoo::as.yearmon(date))  %<>% mutate(date = as.character(date))
+
+#remove end product samples
+product_type <- split(FoVIRA, FoVIRA$Product.type)
+production <- product_type$`Production area`
+end_product <- product_type$`End product`
+
+# set LOQ and LOD parameters (NoV GI/GII and SaV) for filtering the gc/g data
+LOQN <- 100
+LODN <- 20
+LOQS <- 163
+LODS <- 143
+```
+
+Now that the datasets are prepared. The end product and production area datasets were generated, including additional columns left, right for input into various censor R packages. Left indicates lower limit and right indicates upper limit. So for exanple, any sample with 80 gc\.g of NoV GI will have a right censor of 100 (LOQ) and a left censor of 20 (LOD). Furthermore, a treatment column, indicating 0 for production area and 1 for end product was added when working with overall data. A final column was added to indicate if the dataset was censored. For certain packages, the format required was TRUE, FALSE while others required 0,1 or alternative numerical coding. Alterations to the generated datasets will be made throughout this document so please check these points in the code in the markdown file. A traditional substitution dataset was also prepared for comparision using the 1/2 LOQ method. 
+
+```{r ep_censored, eval= T,echo=T, tidy = T,warning=FALSE, message=FALSE}
+end_product <- end_product %>% 
+  # mutate columns to reflect right bound data constrains to <lOD values =0 and <LOQ= LOD
+  mutate(NoV_GI_loq = ifelse(NoV.GI.copies.g.or..100.ml >= LODN & NoV.GI.copies.g.or..100.ml <= LOQN, TRUE, FALSE)) %>%
+  mutate(NoV_GII_loq =ifelse(NoV.GII..copies.g.or..100.ml >= LODN & NoV.GII..copies.g.or..100.ml <=  LOQN,TRUE, FALSE)) %>%
+  mutate(SaV_loq = ifelse(SaV.copies.g >= LODS & SaV.copies.g  <= LOQS,TRUE, FALSE)) %>%
+  mutate(NoV_GI_lod = ifelse(NoV.GI.copies.g.or..100.ml <= LODN,TRUE, FALSE)) %>%
+  mutate(NoV_GII_lod =ifelse(NoV.GII..copies.g.or..100.ml <= LODN,TRUE, FALSE)) %>%
+  mutate(SaV_lod = ifelse(SaV.copies.g <= LODS,TRUE, FALSE)) %>%
+  
+  #Make left bound columns
+  # A left censored value is one that is known only to be less than some value
+  mutate(NoV_GI_left= ifelse(NoV_GI_loq== TRUE, LODN , ifelse(NoV_GI_lod== TRUE,0, NoV.GI.copies.g.or..100.ml))) %>%
+  mutate(NoV_GII_left = ifelse(NoV_GII_loq== TRUE, LODN , ifelse(NoV_GII_lod== TRUE, 0,NoV.GII..copies.g.or..100.ml))) %>%
+  mutate(SaV_left = ifelse(SaV_loq== TRUE, LODS ,ifelse(SaV_lod== TRUE, 0,SaV.copies.g)))  %>%
+  
+  # Make right bound columns
+  mutate(NoV_GI_right= ifelse(NoV_GI_loq== TRUE, LOQN,ifelse(NoV_GI_lod== TRUE, LODN  , NoV.GI.copies.g.or..100.ml))) %>% 
+  mutate(NoV_GII_right = ifelse(NoV_GII_loq== TRUE, LOQN,ifelse(NoV_GII_lod== TRUE, LODN , NoV.GII..copies.g.or..100.ml))) %>%
+  mutate(SaV_right = ifelse(SaV_loq== TRUE, LOQS, ifelse(SaV_lod== TRUE, LODS, SaV.copies.g)))%>%
+  
+  #Add column to indicate if value censored or not
+  # All values <=100 are censored
+  mutate(censored_GI= ifelse(NoV_GI_right <=100, TRUE,FALSE))%>%
+  mutate(censored_GII= ifelse(NoV_GI_right <=100, TRUE,FALSE))%>%
+  mutate(censored_SaV= ifelse(SaV_right <=163, TRUE,FALSE))%>%
+  
+  #Add column covariate to indicate end product or production area, 1,0
+  
+  mutate(treatment= ifelse(Product.type ==  "End product", 1,0))
+```
+
+```{r pa_censored, eval= T, echo=T, tidy = T,warning=FALSE, message=FALSE}
+production_area <- production %>% 
+  # mutate columns to reflect right bound data constrains to <lOD values =0 and <LOQ= LOD
+  mutate(NoV_GI_loq = ifelse(NoV.GI.copies.g.or..100.ml >= LODN & NoV.GI.copies.g.or..100.ml <= LOQN, TRUE, FALSE)) %>%
+  mutate(NoV_GII_loq =ifelse(NoV.GII..copies.g.or..100.ml >= LODN & NoV.GII..copies.g.or..100.ml <=  LOQN,TRUE, FALSE)) %>%
+  mutate(SaV_loq = ifelse(SaV.copies.g >= LODS & SaV.copies.g  <= LOQS,TRUE, FALSE)) %>%
+  mutate(NoV_GI_lod = ifelse(NoV.GI.copies.g.or..100.ml <= LODN,TRUE, FALSE)) %>%
+  mutate(NoV_GII_lod =ifelse(NoV.GII..copies.g.or..100.ml <= LODN,TRUE, FALSE)) %>%
+  mutate(SaV_lod = ifelse(SaV.copies.g <= LODS,TRUE, FALSE)) %>%
+  
+  #Make left bound columns
+  # A left censored value is one that is known only to be less than some value
+  mutate(NoV_GI_left= ifelse(NoV_GI_loq== TRUE, LODN , ifelse(NoV_GI_lod== TRUE,0, NoV.GI.copies.g.or..100.ml))) %>%
+  mutate(NoV_GII_left = ifelse(NoV_GII_loq== TRUE, LODN , ifelse(NoV_GII_lod== TRUE, 0,NoV.GII..copies.g.or..100.ml))) %>%
+  mutate(SaV_left = ifelse(SaV_loq== TRUE, LODS ,ifelse(SaV_lod== TRUE, 0,SaV.copies.g)))  %>%
+  
+  # Make right bound columns
+  mutate(NoV_GI_right= ifelse(NoV_GI_loq== TRUE, LOQN,ifelse(NoV_GI_lod== TRUE, LODN  , NoV.GI.copies.g.or..100.ml))) %>% 
+  mutate(NoV_GII_right = ifelse(NoV_GII_loq== TRUE, LOQN,ifelse(NoV_GII_lod== TRUE, LODN , NoV.GII..copies.g.or..100.ml))) %>%
+  mutate(SaV_right = ifelse(SaV_loq== TRUE, LOQS, ifelse(SaV_lod== TRUE, LODS, SaV.copies.g)))%>%
+  
+  #Add column to indicate if value censored or not
+  # All values <=100 are censored
+  mutate(censored_GI= ifelse(NoV_GI_right <=100, TRUE,FALSE))%>%
+  mutate(censored_GII= ifelse(NoV_GI_right <=100, TRUE,FALSE))%>%
+  mutate(censored_SaV= ifelse(SaV_right <=163, TRUE,FALSE))%>%
+  
+  #Add column covariate to indicate end product or production area, 1,0
+  
+  mutate(treatment= ifelse(Product.type ==  "End product", 1,0))
+```
+
+```{r total_censored,  eval= T,echo=T,tidy = T, warning=FALSE, message=FALSE}
+total <- FoVIRA %>% 
+  # mutate columns to reflect right bound data constrains to <lOD values =0 and <LOQ= LOD
+  mutate(NoV_GI_loq = ifelse(NoV.GI.copies.g.or..100.ml >= LODN & NoV.GI.copies.g.or..100.ml <= LOQN
+                           &  NoV.GI.copies.g.or..100.ml >= 0, TRUE, FALSE)) %>%
+  mutate(NoV_GII_loq =ifelse(NoV.GII..copies.g.or..100.ml >= LODN & NoV.GII..copies.g.or..100.ml <=  LOQN
+                             & NoV.GII..copies.g.or..100.ml >= 0,TRUE, FALSE)) %>%
+  mutate(SaV_loq = ifelse(SaV.copies.g >= LODS & SaV.copies.g  <= LOQS
+                          &  SaV.copies.g  >= 0, TRUE, FALSE)) %>%
+  mutate(NoV_GI_lod = ifelse(NoV.GI.copies.g.or..100.ml >= 0 & NoV.GI.copies.g.or..100.ml <= LODN, TRUE, FALSE)) %>%
+  mutate(NoV_GII_lod =ifelse(NoV.GII..copies.g.or..100.ml  >= 0 & NoV.GII..copies.g.or..100.ml <= LODN,TRUE, FALSE)) %>%
+  mutate(SaV_lod = ifelse(SaV.copies.g >= 0 & SaV.copies.g <= LODS  ,TRUE, FALSE)) %>%
+  
+  #Make left bound columns
+  # A left censored value is one that is known only to be less than some value
+  mutate(NoV_GI_left= ifelse(NoV_GI_loq== TRUE, LODN , ifelse(NoV_GI_lod== TRUE,0, NoV.GI.copies.g.or..100.ml))) %>%
+  mutate(NoV_GII_left = ifelse(NoV_GII_loq== TRUE, LODN , ifelse(NoV_GII_lod== TRUE, 0,NoV.GII..copies.g.or..100.ml))) %>%
+  mutate(SaV_left = ifelse(SaV_loq== TRUE, LODS ,ifelse(SaV_lod== TRUE, 0,SaV.copies.g)))  %>%
+  
+  # Make right bound columns
+  mutate(NoV_GI_right= ifelse(NoV_GI_loq== TRUE, LOQN,ifelse(NoV_GI_lod== TRUE, LODN  , NoV.GI.copies.g.or..100.ml))) %>% 
+  mutate(NoV_GII_right = ifelse(NoV_GII_loq== TRUE, LOQN,ifelse(NoV_GII_lod== TRUE, LODN , NoV.GII..copies.g.or..100.ml))) %>%
+  mutate(SaV_right = ifelse(SaV_loq== TRUE, LOQS, ifelse(SaV_lod== TRUE, LODS, SaV.copies.g)))%>%
+  
+  #Add column to indicate if value censored or not
+  # All values <=100 are censored
+  mutate(censored_GI= ifelse(NoV_GI_right >= 0 & NoV_GI_right <=100  , TRUE,FALSE))%>%
+  mutate(censored_GII= ifelse( NoV_GII_right >= 0 & NoV_GII_right <=100 , TRUE,FALSE))%>%
+  mutate(censored_SaV= ifelse(SaV_right <=163 & SaV_right >= 0,TRUE,FALSE))%>%
+  
+  #Add column covariate to indicate end product or production area, 1,0
+  
+  mutate(treatment= ifelse(Product.type ==  "End product", 1,0))
+```
+
+```{r trad_subs,  eval= T,echo=T, tidy = T,warning=FALSE, message=FALSE}
+substitute_half <- FoVIRA %>% 
+  # mutate columns to reflect right bound data constrains to <lOD values =0 and <LOQ= LOD
+  mutate(NoV_GI_loq = ifelse(NoV.GI.copies.g.or..100.ml <= LOQN
+                           &  NoV.GI.copies.g.or..100.ml > 0, TRUE, FALSE)) %>%
+  mutate(NoV_GII_loq =ifelse( NoV.GII..copies.g.or..100.ml <=  LOQN
+                             & NoV.GII..copies.g.or..100.ml > 0,TRUE, FALSE)) %>%
+  mutate(SaV_loq = ifelse(SaV.copies.g  <= LOQS
+                          &  SaV.copies.g  > 0, TRUE, FALSE)) %>%
+  
+  # Make subs columns
+  mutate(NoV_GI_sub= ifelse(NoV_GI_loq== TRUE, 50, NoV.GI.copies.g.or..100.ml)) %>% 
+  mutate(NoV_GII_sub = ifelse(NoV_GII_loq== TRUE, 50, NoV.GII..copies.g.or..100.ml)) %>%
+  mutate(SaV_sub = ifelse(SaV_loq== TRUE, 81.5, SaV.copies.g))%>%
+  
+  #Add column to indicate if value censored or not
+  # All values <=100 are censored
+  mutate(censored_GI= ifelse(NoV_GI_sub >= 0 & NoV_GI_sub <=100  , TRUE,FALSE))%>%
+  mutate(censored_GII= ifelse( NoV_GII_sub >= 0 & NoV_GII_sub <=100 , TRUE,FALSE))%>%
+  mutate(censored_SaV= ifelse(SaV_sub <=163 & SaV_sub >= 0,TRUE,FALSE))%>%
+  
+  #Add column covariate to indicate end product or production area, 1,0
+  
+  mutate(treatment= ifelse(Product.type ==  "End product", 1,0))
+```
+
+The longform datasets were melted using the tidyverse package and then a SaV specific dataset was generated for each scenario, end product, production area, combined and total virus. 
+
+```{r end product , eval= T,echo=T, tidy = T,warning=FALSE, message=FALSE}
+# combine all viruses into one column, all concs into one column 
+ep_melt <- end_product %>% melt(id.vars = c("Lab.number", "date", "Product.type", "treatment"), 
+                     measure.vars = c("NoV.GI.copies.g.or..100.ml","NoV_GI_left", "NoV_GI_right", "censored_GI","NoV.GII..copies.g.or..100.ml","NoV_GII_left", "NoV_GII_right", "censored_GII",
+ "SaV.copies.g", "SaV_left", "SaV_right", "censored_SaV", "NoV.GI", "NoV.GII", "SaV"))
+
+# expand melted data table with specific column for detected virus, left/right censor and indicator for whether value was censored
+  ep_expand <-  ep_melt %>% 
+  #  add in columns
+   # don't use paste for adding in values as it will paste as character not numeric
+    mutate(status= ifelse((ep_melt$variable %like% "censored"),ep_melt$value, NA ))%>%
+    mutate(left = ifelse((ep_melt$variable %like% "_left"),ep_melt$value, NA ))%>%
+    mutate(right = ifelse((ep_melt$variable %like% "_right"),ep_melt$value, NA ))%>%
+    mutate(detected = ifelse((ep_melt$variable %like% "copies"),ep_melt$value, NA ))%>%
+     mutate(positive = ifelse(ep_melt$value %like% "Positive",ep_melt$value, 
+          ifelse(ep_melt$value %like% "Negative",ep_melt$value, NA))) %>%
+    
+    # rename all variables back to general virus, must account for string being either side of _/.
+    mutate(variable= ifelse(
+      str_detect(ep_melt$variable,".*?GII(?:_|\\.)"), paste0("NoV_GII"), 
+        ifelse(str_detect(ep_melt$variable,"(?:_|\\.)GII"), paste0("NoV_GII"),      
+          ifelse(str_detect(ep_melt$variable, ".*?GI(?:_|\\.)"), paste0("NoV_GI"), 
+            ifelse(str_detect(ep_melt$variable,"(?:_|\\.)GI"), paste0("NoV_GI"),  
+              ifelse(str_detect(ep_melt$variable, ".*?SaV(?:_|\\.)"), paste0("SaV"), 
+                ifelse(str_detect(ep_melt$variable, "(?:_|\\.)SaV"), paste0("SaV"), 
+                  paste0(ep_melt$variable))))))))
+  
+  ep_expand <- dplyr::select(ep_expand , -value)
+  
+# Now make virus specific dataset for end product, with one row for each product
+ SaV_ep <- ep_expand %>% 
+   filter(variable == "SaV")%>%
+   group_by(Lab.number) %>%
+   mutate_each(funs(na.locf(., na.rm = FALSE, fromLast = FALSE)))%>%filter(row_number()==n())  %>% 
+    ungroup() %>% 
+   mutate_at(c("right", "left", "detected", "status"), ~as.numeric(., na.rm = TRUE)) %>%
+   as.data.frame()
+ 
+ GI_ep <- ep_expand %>% 
+   filter(variable == "NoV_GI")%>%
+   group_by(Lab.number) %>%
+   mutate_each(funs(na.locf(., na.rm = FALSE, fromLast = FALSE)))%>%filter(row_number()==n())  %>% 
+   ungroup() %>% 
+   mutate_at(c("right", "left", "detected", "status"), ~as.numeric(., na.rm = TRUE)) %>%
+   as.data.frame()
+ 
+  GII_ep <- ep_expand %>% 
+   filter(variable == "NoV_GII")%>%
+   group_by(Lab.number) %>%
+   mutate_each(funs(na.locf(., na.rm = FALSE, fromLast = FALSE)))%>%filter(row_number()==n())  %>% 
+   ungroup() %>% 
+   mutate_at(c("right", "left", "detected", "status"), ~as.numeric(., na.rm = TRUE)) %>%
+   as.data.frame()
+ 
+```
+
+```{r production area, eval= T,echo=T, tidy = T,warning=FALSE, message=FALSE}
+# combine all viruses into one column, all concs into one column 
+pa_melt <- production_area %>% melt(id.vars = c("Lab.number", "date", "Product.type", "treatment"), 
+                     measure.vars = c("NoV.GI.copies.g.or..100.ml","NoV_GI_left", "NoV_GI_right", "censored_GI",
+                                      "NoV.GII..copies.g.or..100.ml","NoV_GII_left", "NoV_GII_right", "censored_GII",
+                                     "SaV.copies.g", "SaV_left", "SaV_right", "censored_SaV",  "NoV.GI", "NoV.GII", "SaV"))
+
+# expand melted data table with specific column for detected virus, left/right censor and indicator for whether value was censored
+  pa_expand <-  pa_melt %>% 
+  #  add in columns
+   # don't use paste for adding in values as it will paste as character not numeric
+    mutate(status= ifelse((pa_melt$variable %like% "censored"),pa_melt$value, NA ))%>%
+    mutate(left = ifelse((pa_melt$variable %like% "_left"),pa_melt$value, NA ))%>%
+    mutate(right = ifelse((pa_melt$variable %like% "_right"),pa_melt$value, NA ))%>%
+    mutate(detected = ifelse((pa_melt$variable %like% "copies"),pa_melt$value, NA ))%>%
+     mutate(positive = ifelse(pa_melt$value %like% "Positive",pa_melt$value, 
+          ifelse(pa_melt$value %like% "Negative",pa_melt$value, NA))) %>%
+  
+    # rename all variables back to general virus, must account for string being either side of _/.
+    mutate(variable= ifelse(
+      str_detect(pa_melt$variable,".*?GII(?:_|\\.)"), paste0("NoV_GII"), 
+        ifelse(str_detect(pa_melt$variable,"(?:_|\\.)GII"), paste0("NoV_GII"),      
+          ifelse(str_detect(pa_melt$variable, ".*?GI(?:_|\\.)"), paste0("NoV_GI"), 
+            ifelse(str_detect(pa_melt$variable,"(?:_|\\.)GI"), paste0("NoV_GI"),  
+              ifelse(str_detect(pa_melt$variable, ".*?SaV(?:_|\\.)"), paste0("SaV"), 
+                ifelse(str_detect(pa_melt$variable, "(?:_|\\.)SaV"), paste0("SaV"), 
+                  paste0(pa_melt$variable)))))))) 
+  
+  pa_expand <- dplyr::select(pa_expand , -value)
+  
+# Now make virus specific dataset for end product, with one row for each product
+ SaV_pa <- pa_expand %>% 
+   filter(variable == "SaV")%>%
+   group_by(Lab.number) %>%
+   mutate_each(funs(na.locf(., na.rm = FALSE, fromLast = FALSE)))%>%filter(row_number()==n())  %>% 
+    ungroup() %>% 
+   mutate_at(c("right", "left", "detected", "status"), ~as.numeric(., na.rm = TRUE)) %>%
+   as.data.frame()
+ 
+ GI_pa <- pa_expand %>% 
+   filter(variable == "NoV_GI")%>%
+   group_by(Lab.number) %>%
+   mutate_each(funs(na.locf(., na.rm = FALSE, fromLast = FALSE)))%>%filter(row_number()==n())  %>% 
+   ungroup() %>% 
+   mutate_at(c("right", "left", "detected", "status"), ~as.numeric(., na.rm = TRUE)) %>%
+   as.data.frame()
+ 
+  GII_pa <- pa_expand %>% 
+   filter(variable == "NoV_GII")%>%
+   group_by(Lab.number) %>%
+   mutate_each(funs(na.locf(., na.rm = FALSE, fromLast = FALSE)))%>%filter(row_number()==n())  %>% 
+   ungroup() %>% 
+   mutate_at(c("right", "left", "detected", "status"), ~as.numeric(., na.rm = TRUE)) %>%
+   as.data.frame()
+ 
+ 
+```
+
+```{r total_virus, eval= T,echo=T,tidy = T, warning=FALSE, message=FALSE}
+# combine all viruses into one column, all concs into one column 
+t_melt <- total %>% melt(id.vars = c("Lab.number","date", "Product.type", "treatment", "Organisation", "Depurated"), 
+measure.vars = c("NoV.GI.copies.g.or..100.ml","NoV_GI_left", "NoV_GI_right", "censored_GI",
+"NoV.GII..copies.g.or..100.ml","NoV_GII_left", "NoV_GII_right", "censored_GII", "SaV.copies.g", "SaV_left", "SaV_right", "censored_SaV", "NoV.GI", "NoV.GII", "SaV"))
+
+# expand melted data table with specific column for detected virus, left/right censor and indicator for whether value was censored
+ t_expand <-  t_melt %>% 
+  #  add in columns
+   # don't use paste for adding in values as it will paste as character not numeric
+    mutate(status= ifelse((t_melt$variable %like% "censored"),t_melt$value, NA ))%>%
+    mutate(left = ifelse((t_melt$variable %like% "_left"),t_melt$value, NA ))%>%
+    mutate(right = ifelse((t_melt$variable %like% "_right"),t_melt$value, NA ))%>%
+    mutate(detected = ifelse((t_melt$variable %like% "copies"),t_melt$value, NA ))%>%
+    mutate(positive = ifelse(t_melt$value %like% "Positive",t_melt$value, 
+          ifelse(t_melt$value %like% "Negative",t_melt$value, NA))) %>%
+   
+    # rename all variables back to general virus, must account for string being either side of _/.
+    mutate(variable= ifelse(
+      str_detect(t_melt$variable,".*?GII(?:_|\\.)"), paste0("NoV_GII"), 
+        ifelse(str_detect(t_melt$variable,"(?:_|\\.)GII"), paste0("NoV_GII"),      
+          ifelse(str_detect(t_melt$variable, ".*?GI(?:_|\\.)"), paste0("NoV_GI"), 
+            ifelse(str_detect(t_melt$variable,"(?:_|\\.)GI"), paste0("NoV_GI"),  
+              ifelse(str_detect(t_melt$variable, ".*?SaV(?:_|\\.)"), paste0("SaV"), 
+                ifelse(str_detect(t_melt$variable, "(?:_|\\.)SaV"), paste0("SaV"), 
+                  paste0(t_melt$variable)))))))) 
+  
+  t_expand <- dplyr::select(t_expand , -value)
+  
+# Now make virus specific dataset for end product, with one row for each product
+ SaV_t <- t_expand %>% 
+   filter(variable == "SaV")%>%
+   group_by(Lab.number) %>%
+   mutate_each(funs(na.locf(., na.rm = FALSE, fromLast = FALSE)))%>%filter(row_number()==n())  %>% 
+   ungroup() %>% 
+   mutate_at(c("right", "left", "detected", "status"), ~as.numeric(., na.rm = TRUE)) %>%
+   as.data.frame()
+ 
+  GI_t <- t_expand %>% 
+   filter(variable ==  "NoV_GI")%>%
+   group_by(Lab.number) %>%
+   mutate_each(funs(na.locf(., na.rm = FALSE, fromLast = FALSE)))%>%filter(row_number()==n())  %>% 
+   ungroup() %>% 
+   mutate_at(c("right", "left", "detected", "status"), ~as.numeric(., na.rm = TRUE)) %>%
+   as.data.frame()
+  
+   GII_t <- t_expand %>% 
+   filter(variable == "NoV_GII")%>%
+   group_by(Lab.number) %>%
+   mutate_each(funs(na.locf(., na.rm = FALSE, fromLast = FALSE)))%>%filter(row_number()==n())  %>% 
+   ungroup() %>% 
+   mutate_at(c("right", "left", "detected", "status"), ~as.numeric(., na.rm = TRUE)) %>%
+   as.data.frame()
+ 
+```
+
+Now you have a long form table which provides a list of each virus, alongside left, right and detected virus concencentrations, censor status column and treatment status column. 
+
+```{r fitdist SaV_ep,eval= T, echo=F,tidy = T, warning=FALSE, message=FALSE}
+
+## estimate the parameters of a lognormal distribution 
+# may need to adjus dataset, as fitdistrplus censor data sets only take left, right columns 
+
+SaVep_fit <- dplyr::select(SaV_ep , left,right)
+SaVep_fit <- as.data.frame(SaVep_fit)
+
+  fit_SaVep_ln <- fitdistcens(SaVep_fit, "lnorm")
+  fit_SaVep_exp<- fitdistcens(SaVep_fit, "exp")
+  fit_SaVep_logis<- fitdistcens(SaVep_fit, "logis")
+  fits_SaV_ep <- as.list(fit_SaVep_ln, fit_SaVep_exp, fit_SaVep_logis)
+  
+  #plot of the same fit using the Turnbull algorithm in logscale
+SaVep_cdfcompcens <- cdfcompcens(list(fit_SaVep_logis, fit_SaVep_ln, fit_SaVep_exp), plotstyle = "ggplot")
+SaVep_qqcompcens <- qqcompcens(list(fit_SaVep_logis, fit_SaVep_ln, fit_SaVep_exp),plotstyle = "ggplot")
+SaVep_ppcompcens <- ppcompcens(list(fit_SaVep_logis, fit_SaVep_ln, fit_SaVep_exp),plotstyle = "ggplot")
+
+ # Summmary data frame of model fitting assessments measures for each distribution of SaV in end product
+summary_SaV_ep <-data.frame(dist_SaV= c("lnorm", "logis","exp"),
+           AIC= c(fit_SaVep_ln$aic, fit_SaVep_logis$aic, fit_SaVep_exp$aic), 
+          BIC= c(fit_SaVep_ln$bic, fit_SaVep_logis$bic, fit_SaVep_exp$bic), 
+          loglik = c(fit_SaVep_ln$loglik , fit_SaVep_logis$loglik, fit_SaVep_exp$loglik))
+
+ # Table showing the shape parameters estimated for SaV
+LN_fits_ep <-data.frame(virus= c("SaV"),
+                     sdlog= c(fit_SaVep_ln$estimate[2]), 
+                     meanlog= c(fit_SaVep_ln$estimate[1]))
+```
+
+```{r fitdist SaV_pa,eval= T, echo=F, tidy = T,warning=FALSE, message=FALSE}
+
+## estimate the parameters of a lognormal distribution 
+# may need to adjus dataset, as fitdistrplus censor data sets only take left, right columns 
+
+SaVpa_fit <- dplyr::select(SaV_pa , left,right)
+SaVpa_fit <- as.data.frame(SaVpa_fit)
+
+  fit_SaVpa_ln <- fitdistcens(SaVpa_fit, "lnorm")
+  fit_SaVpa_exp<- fitdistcens(SaVpa_fit, "exp")
+  fit_SaVpa_logis<- fitdistcens(SaVpa_fit, "logis")
+  fits_SaV_pa <- as.list(fit_SaVpa_ln, fit_SaVpa_exp, fit_SaVpa_logis)
+  
+  #plot of the same fit using the Turnbull algorithm in logscale
+SaVpa_cdfcompcens <- cdfcompcens(list(fit_SaVpa_logis, fit_SaVpa_ln, fit_SaVpa_exp), plotstyle = "ggplot")
+SaVpa_qqcompcens <- qqcompcens(list(fit_SaVpa_logis, fit_SaVpa_ln, fit_SaVpa_exp),plotstyle = "ggplot")
+SaVpa_ppcompcens <- ppcompcens(list(fit_SaVpa_logis, fit_SaVpa_ln, fit_SaVpa_exp),plotstyle = "ggplot")
+
+ # Summmary data frame of model fitting assessments measures for each distribution of SaV in end product
+summary_SaV_pa <-data.frame(dist_SaV= c("lnorm", "logis","exp"),
+           AIC= c(fit_SaVpa_ln$aic, fit_SaVpa_logis$aic, fit_SaVpa_exp$aic), 
+          BIC= c(fit_SaVpa_ln$bic, fit_SaVpa_logis$bic, fit_SaVpa_exp$bic), 
+          loglik = c(fit_SaVpa_ln$loglik , fit_SaVpa_logis$loglik, fit_SaVpa_exp$loglik))
+
+ # Table showing the shape parameters estimated for SaV
+LN_fits_pa <-data.frame(virus= c("SaV"),
+                     sdlog= c(fit_SaVpa_ln$estimate[2]), 
+                     meanlog= c(fit_SaVpa_ln$estimate[1]))
+
+```
+
+```{r fitdist trad_sub SaV, echo=T,tidy = T, warning=FALSE, message=FALSE}
+## estimate the parameters of a lognormal distribution 
+# may need to adjus dataset, as fitdistrplus censor data sets only take left, right columns 
+# cannot fit lnorm, when there are zeros in the dataset
+SaV_fit <- dplyr::select(substitute_half,SaV_sub)
+SaV_fit <- as.data.frame(SaV_fit)
+summary_stats <- stat.desc(SaV_fit, basic=F)
+
+# fit_SaV_ln <- fitdist(SaV_fit$SaV_sub, "lnorm")
+fit_SaV_exp <- fitdist(SaV_fit$SaV_sub, "exp")
+fit_SaV_logis <- fitdist(SaV_fit$SaV_sub, "logis")
+  
+#plot of the same fit using the Turnbull algorithm in logscale
+SaV_cdfcomp <- cdfcomp(list(fit_SaV_logis, fit_SaV_exp),plotstyle = "ggplot")  + ggplot2::theme_minimal()
+SaV_qqcomp <- qqcomp(list(fit_SaV_logis, fit_SaV_exp),plotstyle = "ggplot")  + ggplot2::theme_minimal()
+SaV_ppcomp <- ppcomp(list(fit_SaV_logis, fit_SaV_exp),plotstyle = "ggplot")  + ggplot2::theme_minimal()
+
+# Summmary data frame of model fitting assessments measures for each distribution of SaV in end product
+summary_SaV <-data.frame(dist_SaV= c( "logis","exp"),
+           AIC= c( fit_SaV_logis$aic, fit_SaV_exp$aic), 
+          BIC= c(fit_SaV_logis$bic, fit_SaV_exp$bic), 
+          loglik = c( fit_SaV_logis$loglik, fit_SaV_exp$loglik))
+```
+
+```{r fitdist SaV_plots, eval= T,echo=F,results= "asis", warning=FALSE, message=FALSE}
+ggplot(SaV_fit, aes(x=SaV_sub)) + 
+ geom_histogram(aes(y=..density..), colour="black", fill="white",binwidth=150)+
+ geom_density(alpha=.2, fill="#FF6666") 
+
+title_pa <- ggdraw() + draw_label("Production area oysters", fontface='bold')
+title_ep <- ggdraw() + draw_label("End product oysters", fontface='bold')
+title_p <- ggdraw() + draw_label("Traditional substitution", fontface='bold')
+
+p_p <- plot_grid(SaV_cdfcomp, SaV_ppcomp, SaV_qqcomp, 
+          labels = "AUTO",
+          ncol = 2)
+
+trad_p <- ggsave( filename= "trad_p.png", plot(plot_grid(title_p, p_p, ncol=1, rel_heights=c(0.1, 1))))
+
+p_pa <- plot_grid(SaVpa_cdfcompcens, SaVpa_ppcompcens, SaVpa_qqcompcens, 
+          labels = "AUTO",
+          ncol = 2)
+pa_p <- ggsave( filename= "pa_p.png", plot(plot_grid(title_pa, p_pa, ncol=1, rel_heights=c(0.1, 1))))
+
+p_ep <- plot_grid(SaVep_cdfcompcens, SaVep_ppcompcens, SaVep_qqcompcens,  
+          labels = "AUTO",
+          ncol = 2)
+ep_p <- ggsave(filename= "ep_p.png", plot(plot_grid(title_ep, p_ep, ncol=1, rel_heights=c(0.1, 1))))
+
+t1 <- formattable(summary_SaV) %>%
+   kable("html", escape = F, align = "c") %>%
+   kable_styling(full_width = F, bootstrap_options = c("striped", "hover", "condensed"))%>%
+  add_header_above(c("Traditional substitution: Relative quality of dist fitting models for SaV" =4))
+
+t2 <- formattable(summary_SaV_pa) %>%
+  kable("html", escape = F, align = "c", booktabs = T) %>%
+  kable_styling(full_width = F, bootstrap_options = c("striped", "hover", "condensed"))%>%
+  add_header_above(c("Relative quality of dist fitting models for SaV in production area shellfish" =4))
+
+t3 <- formattable(summary_SaV_ep) %>%
+   kable("html", escape = F, align = "c", booktabs = T) %>%
+   kable_styling(full_width = F, bootstrap_options = c("striped", "hover", "condensed"))%>%
+  add_header_above(c("Relative quality of dist fitting models for SaV in End product" =4))
+
+t4 <- formattable(LN_fits_pa)  %>%
+     kable("html", escape = F, align = "c", booktabs = T) %>%
+    kable_styling(full_width = F, bootstrap_options = c("striped", "hover", "condensed"))%>%
+  add_header_above(c("Log normal dist shape parameters SaV in production area shellfish" =4))
+
+t5 <- formattable(LN_fits_ep)  %>%
+    kable("html", escape = F, align = "c", booktabs = T) %>%
+    kable_styling(full_width = F, bootstrap_options = c("striped", "hover", "condensed"))%>%
+  add_header_above(c("Log normal dist shape parameters SaV in End product" =4))
+
+t1
+t2
+t3
+t4
+t5
+```
+
+
+<img src="trad_p.png" alt="Traditional substitution", width = "50%">
+<img src="pa_p.png" alt="Production area with censoring", width = "50%">
+
+As the plots and tables show, the log normal distribution results in the lowest values (relative quality) and the closest fit to the true data's shape using the fitdistrcens function. Therefore, for the multiple imputation methods in the packages NADA, IcenReg and Surv, log normal options should be chosen when possible. 
+
+<img src="ep_p.png" alt="End product with censoring", width = "50%">
+
+As is already known for NoV GI and GII, log normal distribution is the most appropriate probability distribution. The shape parameters presented for the production area samples and the end product samples are slightly different. The meanlog is higher in the production area samples as a greater percentage are positive at levels higher than the LOQ compared to the end product samples tested during the same period. Traditional substitution results in a poorer fit of all distributions and log normal fitting cannot be applied due to the non detects in the dataset. 
+
+In this file three R package will be used for the same purpose, multiple imuptation of values . $<$LOQ/$<$LOD in end product and production area samples, tested for NoV GI, GII and SaV. In essence this means that we are working with 3 viruses, three treatment options (end product, production area, disregard treatment) and can either be treated as left censored or interval censored data. There are many iterations of the same proceses going on in the background script. I will only demonstrate the SaV production area and end product dataset. Some pacakges only allow for left censored anlaysis, others only allow for interval censor analysis. 
+
+## NADA package
+
+Refer to guidelines in text: Nondetects And Data Analysis: Statistics for Censored Environmental Data Hesel et al., 2006
+Issues with substitution methods, for example altering the true distribution data and reducing strength of ANOVA test, resulting in non significant p values when comapring groups. NADA provides three methods for assessing censored datasets that can all handle multiple detection limtis, 
+
+* **MLE (Maximum Likelihood Estimation)**
++ theoretically best method if data follow a specified distribution.
++ Parametric.
+
+* **Kaplan-Meier / Turnbull**
++ estimate the percentiles (cdf) for detected data, accounting for the
+positions of nondetects.
++ Nonparametric (no distribution shape assumed).
+
+* **Robust ROS**
++ regression on probability plot
++ parametric method for nondetects; nonparametric method for
+detects.
+
+First step is to prepare the long form datasets for use with the NADA package. In NADA, TRUE means left censored data while FALSE refers to detected value. 
+
+```{r SaV prep_NADA, tidy = T,eval= T,echo=T, warning=FALSE, message=FALSE}
+# TRUE= left censored
+# FALSE = event or detected value
+SaV_nada <- SaV_t %>% 
+         mutate(status = as.logical(status))%>%
+         as.data.frame()
+
+# create censor groups
+# use right column, as left censor means any value less than stated value
+SaV_nada_r <- Cen(SaV_nada$right, SaV_nada$status, type = "left")
+
+# Plot censored datasets, using groups
+SaV_boxplot <- cenboxplot(SaV_nada$right, cen = SaV_nada$status, group = SaV_nada$Product.type ,
+                         range= 1, log = T)
+SaV_nada_bp <- ggplot(SaV_boxplot, aes(x=group, y=ros.model)) + 
+                geom_boxplot(fill="gray")+
+                labs(title="ROS model SaV",x="Treatment", y = "gc/g")+
+                theme_classic()
+
+# Fit MLE lognormal regression models to censored datasets
+SaV_Ln <-with(SaV_nada,cenmle(SaV_nada$right, cen = SaV_nada$statu),dist="lognormal")
+# plot(SaV_Ln, plot.censored = T)
+Ln_summary <- summary(SaV_Ln)
+
+# Apply kaplan meier censor fit, 
+# Data is flippd internally inside function and output is Surv object
+SaV_KM <- cenfit(SaV_nada_r ~ SaV_nada$treatment)
+# plot(SaV_KM, plot.censored =T)
+
+# Apply robust regression on order statistics fit
+SaV_ROS <- cenros(SaV_nada$right, cen = SaV_nada$status)
+# plot(SaV_ROS, plot.censored= TRUE)
+
+# Statistic of interest
+#  confidence interval correspond to the 2.5th and 97.5 th percentiles of the values obtained for the 500 bootstrap samples.
+mean.sav <- function(dat){
+mean(NADA::ros(dat$right,dat$status))
+}
+
+data <- data.frame(SaV_nada$right, SaV_nada$status)
+names(data)=c("right","status")
+res <- censboot(data,mean.sav,R=1000)
+lq_sav <- quantile(res$t,.025) 
+hq_sav <-quantile(res$t,.975)
+
+## confidence interval for the 75th percentile, 500 bootstrap samples
+quan.sav <- function(dat,p=.75){
+quantile(ros(dat$right,dat$status),p)
+}
+
+res.quan = censboot(data,quan.sav,R=1000) 
+sp_lq_sav <- quantile(res.quan$t,.025)
+sp_hq_sav <- quantile(res.quan$t,.975)
+
+# Compare KM, ROS and MLE subsitution methods
+t6 <- formattable(Ln_summary$table)
+t7 <- formattable(round(censtats(SaV_nada$right, cen =  SaV_nada$status),2))
+cen_summary <- censummary(SaV_nada$right, cen =  SaV_nada$status)
+t8 <- formattable(cen_summary$all)
+
+t6
+t7
+t8
+```
+
+
+```{r NADA stat_eval, tidy = T,eval= T,echo=T, warning=FALSE, message=FALSE}
+
+cens_sav.t.test=with(SaV_nada, t.test(right~Product.type,alternative="two.sided",conf.level=0.95))
+half_sav.t.test=with(substitute_half,t.test(SaV_sub~Product.type,alternative="two.sided",conf.level=0.95))
+detected_sav.t.test=with(substitute_half,t.test(SaV.copies.g~Product.type,alternative="two.sided",conf.level=0.95))
+
+# Now make virus specific dataset for end product, with one row for each virus/lab number combination
+all_virus <-  t_expand %>%
+          group_by(Lab.number, variable) %>%
+          mutate_each(funs(na.locf(., na.rm = FALSE, fromLast = FALSE)))%>%
+          filter(row_number()==n())%>%
+          mutate(status= ifelse(status==1, TRUE,FALSE)) %>% 
+          ungroup()%>%
+          mutate_at(c("right", "left", "detected", "status"), ~as.numeric(., na.rm = TRUE)) %>%
+          mutate(variable= as.factor(variable))%>% 
+          as.data.frame()
+
+#obtain a 95% confidence interval on the mean difference between groups on the log scale
+DiffCI=function(cenobj,conf.level=0.95,ngroups=2){
+#This function requires as its argument a cenmle object
+#it is also possible to request confidence level desired
+#and the number of groups that have differences where
+#intervals are needed
+results=summary(cenobj) #they need to pass the fn a cenmle object
+variance=results[8]
+v2=unlist(variance)
+v3=matrix(data=v2,ncol=ngroups+1,nrow=ngroups+1)
+coef=unlist(results[7])
+diffs=coef[2:ngroups]
+vars1=diag(v3)
+ses=sqrt(vars1[2:ngroups])
+#remember this is essentially based on a z distribution
+critical1=(1-conf.level)/2
+critical2=abs(qnorm(critical1))
+width=critical2*ses
+163
+#need to get the value of the difference to put in the middle!!
+lls=diffs-width
+uls=diffs+width
+interval=cbind(lls,uls)
+colnames(interval)=c("lower","upper")
+return(interval)
+}#ends DiffCI
+
+# difference in the means of the log distributions associated with the p-value
+# non parametric comparison for more than two groups
+contrasts(all_virus$variable)= contr.treatment(3)
+all_virus$variable = ordered(all_virus$variable, c("SaV", "NoV_GI", "NoV_GII"))
+fitcenmle=with(all_virus,NADA::cenmle(obs=right,censored=status,group=variable ,dist="lognormal", conf.int = 0.95))
+summary(fitcenmle)
+DiffCI(cenobj=fitcenmle,conf.level=0.95,ngroups=3)
+#  p value indicates tha NoV GI is not significantly different to GII  or SaV
+
+# MANN Whitney rank test, must choose one CL, cannot Work on more than one group
+#virus.rank.test=wilcox.test(all_virus$right~all_virus$variable,alternative="two.sided",conf.int=TRUE,
+#conf.level=0.95)
+
+# Peto Prentice, or generalized Wilcoxon test
+virus.Wilcox=cendiff(obs=all_virus$right,censored=all_virus$status,groups=all_virus$variable,rho=1)
+# low p value implies that the information in the data that can be attributed to the arrangement of observations below LOQ/LOD are relatively AS important as the information found in the number of observations below and above LOQ/LOD
+# now compare NoV GI and NoV GII and SaV separately 
+# no difference between GI and GII
+virus2G = all_virus[all_virus$variable=="NoV_GII" | all_virus$variable== "SaV", ]
+virus.nonparfit2G = with(virus2G, cendiff(obs= right, censored = status, groups = variable))
+#  p value indicates tha NoV GII and GI are significantly different to SaV
+```
+
+## IcenReg package
+
+```{r SaV prep_ICENReg, tidy = T,eval= T,echo=F, warning=FALSE, message=FALSE}
+# Load icenReg library for working with multiple imputaiton for interval censored datasets
+# TRUE= left censored
+# FALSE = event or detected value
+
+SaV_censored <- SaV_t %>% 
+         mutate(status = as.logical(status))%>%
+         as.data.frame()
+
+SaV_intva <- with(SaV_censored, Surv(left,right,type="interval2"))
+fit<-icfit(SaV_intva  ~ treatment,data=SaV_censored, conf.int=T )
+
+#Cumulative distribution function
+cumdist_sav <-fit %>% plot(conf.int = F, COL = c("deeppink2","dodgerblue3")) %>% abline(h=0.5, col="gold3") %>% ggplot()
+              
+# non parameteric tests
+#logrank: Sun's scores
+test_suns <-ictest(SaV_intva ~treatment, data=SaV_censored)
+
+#logrank: Finkelstein's scores
+test_finkelstein<-ictest(SaV_intva~treatment, data=SaV_censored,scores="logrank2")
+
+#Wilcoxon-type tests
+test_wilcoxon <-ictest(SaV_intva~treatment, data=SaV_censored, scores="wmw")
+
+#Wilcoxon-type tests, exact Monte Carlo
+test_mc<-ictest(SaV_intva~treatment, data=SaV_censored, scores="wmw", exact=T)
+
+# parameteric lnorm estimation 
+test_lnorm <- ic_par(SaV_intva~treatment, data=SaV_censored, model = "aft", dist = "lnorm")
+test_lnorm_sum <- summary(test_lnorm)
+
+newdata<-data.frame(treatment=levels(as.factor(SaV_censored$treatment)))
+rownames(newdata) <- c("Production area", "End Product")
+
+# confidence intervals 
+CI_fifty <- survCIs(test_lnorm, p=0.5, newdata = newdata) #Median estimates
+CI_ninefive <- survCIs(test_lnorm, p=0.95, newdata = newdata) #95th centiles estimates
+
+lnorm_ICENReg_p <- test_lnorm %>%  plot(newdata= newdata, fun = "cdf", main ="Parametric lnorm aft fit IcenReg", abline(h=0.5, col="gold3"))
+
+lnorm_ICENReg_p <- ggsave(filename= "lnorm_ICENReg_p.png", lnorm_ICENReg_p)
+cumdist_sav <- ggsave(filename= "cumdist_sav.png",cumdist_sav)
+```
+
+<img src="lnorm_ICENReg_p.png" alt="Log normal censored data fit using ICENReg", width = "50%">
+<img src="cumdist_sav.png" alt="Cumulative distribution censored data ICENReg", width = "50%">
+
+## Survival package
+The survival package in R is widely used for time series survival analysis, but can also be applied for limited left censor data anlysis or interval data analysis. You must first create a surv object, which can be set as type left or right for our purposes. 
+
+```{r SaV prep_survival, tidy = T,eval=T,echo=T, warning=FALSE, message=FALSE}
+SaV_surv <- SaV_t %>% 
+               mutate(status= ifelse(status==1, 2,1)) %>% 
+               mutate(left= ifelse(left==0,NA,left))%>% 
+               as.data.frame()
+
+# 2 status left censored
+# 1 event or detected value
+# must use combined in order to provide strata arguement, end product vs production area
+# change this formula if you wish to review left or interval censoring limits for values between LOQ and LOD. 
+# interval censoring does require event, left censor is time an right censor is time2
+# formula below for interval data
+
+SaVt_surv <- survfit(Surv(SaV_surv$left, SaV_surv$right, type= "interval2")
+                        ~ SaV_surv$treatment)
+          
+# formula below for left censor data, use column 'right' as censor true values here are below set number
+SaVt_surv <- survfit(Surv(SaV_surv$right, SaV_surv$status) ~SaV_surv$treatment)
+
+# Can only use in right or left censor data
+# GGsurv plot with table indicating level of censoring
+plot_surv <- function(x,y) {
+  ggsurvplot(
+  x,                     # survfit object with calculated statistics.
+  data = y,             # data used to fit survival curves.
+  risk.table = TRUE,       # show risk table.
+  pval = TRUE,             # show p-value of log-rank test.
+  conf.int = TRUE,         # show confidence intervals for 
+  # point estimates of survival curves.
+  palette = c("#E7B800", "#2E9FDF"),
+  xlim = c(0,1800),         # present narrower X axis, but not affect
+  # survival estimates.
+  xlab = "gc/g of DT",   # customize X axis label.
+  break.time.by = 200,     # break X axis in time intervals by 500.
+  ggtheme = theme_light(), # customize plot and risk table with a theme.
+  risk.table.y.text.col = T,# colour risk table text annotations.
+  risk.table.height = 0.25, # the height of the risk table
+  risk.table.y.text = FALSE,# show bars instead of names in text annotations
+  # in legend of risk table.
+  ncensor.plot = TRUE,      # plot the number of censored subjects at time t
+  ncensor.plot.height = 0.25,
+  conf.int.style = "step",  # customize style of confidence intervals
+  surv.median.line = "hv",  # add the median survival pointer.
+ legend.labs = c("Production area", "End Product")   # change legend labels.
+)
+}
+
+# cox proportional hazarsa model estimate
+# Regression model for assoiation between 'time' and specific covariate
+# works for categorical and numeircla covariates and can assess impact of several factors on 'survival time'
+
+SaV_cox <- survival::coxph(Surv(right, status) ~ treatment, data= SaV_surv)
+results_coxph <- summary(SaV_cox)
+SaV_cox <- survfit(SaV_cox)
+SaV_cox_p <- autoplot(SaV_cox)
+
+# aalen additive regression model for censored data? 
+SaV_aareg <- aareg(formula = (Surv(right, status) ~ treatment), data= SaV_surv)
+SaV_aareg_p<- autoplot(SaV_aareg)
+
+# kaplan meirplot of total SaV data
+SaV_KM_p <- plot_surv(SaVt_surv, SaV_surv) 
+
+SaV1 <- ggarrange(SaV_cox_p,SaV_aareg_p, nrow= 2, ncol=1, hjust = -1.5, vjust= 0.8,labels= c("A: coxph", "B: aareg"))
+SaV2 <-ggarrange(SaV_KM_p$plot, SaV_KM_p$table, ncol=1, nrow=2,labels= "KM", heights =c(2,0.7), widths = c(3,3))
+SaV1
+SaV2
+```
+
+## Descriptive and Summary statistics
+
+Calculate prevalence
+
+```{r prevalence, tidy = T,eval=T,echo=T, warning=FALSE, message=FALSE}
+
+check_pos <- function (dataframe) {
+dataframe %>%
+group_by(positive) %>%
+summarise((n()/ nrow(.))*100)
+}
+
+sav_pos_LOQ <- function (dataframe) {
+dataframe %>%
+filter(positive == "Positive") %>%
+group_by(detected < 163 & detected > 0) %>%
+summarise((n()/ nrow(.))*100)
+}
+
+nov_pos_LOQ <- function (dataframe) {
+dataframe %>%
+filter(positive == "Positive") %>%
+group_by(detected < 100 & detected > 0) %>%
+summarise((n()/ nrow(.))*100)
+}
+
+sav_pos_LOD <- function (dataframe) {
+dataframe %>%
+filter(positive == "Positive") %>%
+group_by(detected < 143 & detected > 0) %>%
+summarise((n()/ nrow(.))*100)
+}
+
+nov_pos_LOD <- function (dataframe) {
+dataframe %>%
+filter(positive == "Positive") %>%
+group_by(detected < 20 & detected > 0) %>%
+summarise((n()/ nrow(.))*100)
+}
+
+# Mkae sure to call dplyr library when using rename as rename also exists in reshape package
+
+sav_prevalence <- function(dataframe) {
+dplyr::bind_cols(check_pos(dataframe), sav_pos_LOQ(dataframe), sav_pos_LOD(dataframe)) %>%
+            clean_names() %>%
+            as.data.frame() %>%
+            dplyr::rename(prevalence=n_nrow_100, less.loq = n_nrow_1001, less.lod =n_nrow_1002) %>%
+            dplyr::select(positive, prevalence, less.loq, less.lod)
+}
+
+nov_prevalence <- function(dataframe) {
+             dplyr::bind_cols(check_pos(dataframe), nov_pos_LOQ(dataframe), nov_pos_LOD(dataframe)) %>%
+             clean_names() %>%
+             as.data.frame() %>%
+             dplyr::rename(prevalence=n_nrow_100, less.loq = n_nrow_1001, less.lod =n_nrow_1002) %>%
+             dplyr::select(positive, prevalence, less.loq, less.lod)
+}
+
+SaV_df <- list(SaV_t, SaV_pa, SaV_ep) 
+SaV_prev <- SaV_df %>% 
+            lapply(sav_prevalence) %>%
+             dplyr::bind_rows(.id = "treatment") 
+
+GI_df <- list(GI_t, GI_pa,GI_ep) 
+GI_prev <- GI_df %>% 
+            lapply(nov_prevalence) %>%
+             dplyr::bind_rows(.id = "treatment")
+  
+GII_df <- list(GII_t, GII_pa, GII_ep) 
+GII_prev <- GII_df %>% 
+            lapply(nov_prevalence) %>%
+             dplyr::bind_rows(.id = "treatment")
+
+#  now lets add all of this data to an excel workbook
+wb<-createWorkbook(type="xlsx")
+
+# Create a new sheet in the workbook
+filename <- "sav_summary.xlsx"
+wb <- createWorkbook(type="xlsx")
+
+# Create a sheet in that workbook to contain the data table
+sheet <- createSheet(wb, sheetName = "prevalence")
+
+# Add tables
+xlsx::addDataFrame(SaV_prev, sheet, startRow=3, startColumn=1)
+
+addDataFrame(GI_prev, sheet, startRow=3, startColumn=8)
+
+addDataFrame(GII_prev, sheet, startRow=3, startColumn=16)
+
+```
+
+Calculate descriptive statistics
+```{r summary stats, tidy = T,eval=T,echo=T, warning=FALSE, message=FALSE}
+
+# total groups
+# TRUE= left censored
+# FALSE = event or detected value
+SaV_nada <- SaV_t %>% 
+          mutate(status = as.logical(as.numeric(status)))%>%
+          mutate(right = as.numeric(right))%>%
+          as.data.frame()
+
+GI_nada <- GI_t %>% 
+          mutate(status = as.logical(as.numeric(status)))%>%
+          mutate(right = as.numeric(right))%>%
+          as.data.frame()
+
+GII_nada <- GII_t %>% 
+          mutate(status = as.logical(as.numeric(status)))%>%
+          mutate(right = as.numeric(right))%>%
+          as.data.frame()
+
+#End Product
+SaV_nada_ep <- SaV_t %>% 
+        mutate(status = as.logical(as.numeric(status)))%>%
+        mutate(right = as.numeric(right))%>%
+        filter(treatment ==1) %>%
+        as.data.frame()
+
+GI_nada_ep <- GI_t %>% 
+       mutate(status = as.logical(as.numeric(status)))%>%
+        mutate(right = as.numeric(right))%>%
+        filter(treatment ==1) %>%
+        as.data.frame()
+
+GII_nada_ep <- GII_t %>% 
+        mutate(status = as.logical(as.numeric(status)))%>%
+        mutate(right = as.numeric(right))%>%
+        filter(treatment ==1) %>%
+        as.data.frame()
+
+# Production area
+SaV_nada_pa <- SaV_t %>% 
+        mutate(status = as.logical(as.numeric(status)))%>%
+        mutate(right = as.numeric(right))%>%
+        filter(treatment ==0) %>%
+        as.data.frame()
+
+GI_nada_pa <- GI_t %>% 
+        mutate(status = as.logical(as.numeric(status)))%>%
+        mutate(right = as.numeric(right))%>%
+        filter(treatment ==0) %>%
+        as.data.frame()
+
+GII_nada_pa <- GII_t %>% 
+       mutate(status = as.logical(as.numeric(status)))%>%
+        mutate(right = as.numeric(right))%>%
+        filter(treatment ==0) %>%
+        as.data.frame()
+# create censor groups
+# use right column, as left censor means any value less than stated value
+SaV_nada_r <- Cen(SaV_nada$right, SaV_nada$status, type = "left")
+GI_nada_r <- Cen(GI_nada$right, GI_nada$status, type = "left")
+GII_nada_r <- Cen(GII_nada$right, GII_nada$status, type = "left") 
+SaV_nada_r_ep <- Cen(SaV_nada_ep$right, SaV_nada_ep$status, type = "left")
+GI_nada_r_ep <- Cen(GI_nada_ep$right, GI_nada_ep$status, type = "left")
+GII_nada_r_ep <- Cen(GII_nada_ep$right, GII_nada_ep$status, type = "left") 
+SaV_nada_r_pa <- Cen(SaV_nada_pa$right, SaV_nada_pa$status, type = "left")
+GI_nada_r_pa <- Cen(GI_nada_pa$right, GI_nada_pa$status, type = "left")
+GII_nada__pa <- Cen(GII_nada_pa$right, GII_nada_pa$status, type = "left") 
+
+# Apply robust regression on order statistics fit
+SaV_ROS <- cenros(SaV_nada$right, cen = SaV_nada$status)
+GI_ROS <- cenros(GI_nada$right, cen = GI_nada$status)
+GII_ROS <- cenros(GII_nada$right, cen = GII_nada$status)
+SaV_ROS_ep <- cenros(SaV_nada_ep$right, cen = SaV_nada_ep$status)
+GI_ROS_ep <- cenros(GI_nada_ep$right, cen = GI_nada_ep$status)
+GII_ROS_ep <- cenros(GII_nada_ep$right, cen = GII_nada_ep$status)
+SaV_ROS_pa <- cenros(SaV_nada_pa$right, cen = SaV_nada_pa$status)
+GI_ROS_pa <- cenros(GI_nada_pa$right, cen = GI_nada_pa$status)
+GII_ROS_pa <- cenros(GII_nada_pa$right, cen = GII_nada_pa$status)
+
+# Using results of ROS to calculate the geometric mean, median and maximum for all products
+ROS_results <- data.frame(paremeter = c("geometric medan", "median", "mean", "sd","maximum"),
+SaV = c(geometric.mean(SaV_ROS$modeled), median(SaV_ROS$modeled),mean(SaV_ROS$modeled), sd(SaV_ROS$modeled), max(SaV_ROS$modeled)),
+GI = c(geometric.mean(GI_ROS$modeled), median(GI_ROS$modeled),mean(GI_ROS$modeled), sd(GI_ROS$modeled), max(GI_ROS$modeled)), 
+GII = c(geometric.mean(GII_ROS$modeled), median(GII_ROS$modeled),mean(GII_ROS$modeled), sd(GII_ROS$modeled), max(GII_ROS$modeled)))
+
+# Using results of ROS to calculate the geometric mean, median and maximum for production area
+ROS_results_ep <- data.frame(paremeter = c("geometric medan", "median", "mean", "sd","maximum"),
+SaV = c(geometric.mean(SaV_ROS_ep$modeled), median(SaV_ROS_ep$modeled),mean(SaV_ROS_ep$modeled), sd(SaV_ROS_ep$modeled), max(SaV_ROS_ep$modeled)),
+GI = c(geometric.mean(GI_ROS_ep$modeled), median(GI_ROS_ep$modeled),mean(GI_ROS_ep$modeled), sd(GI_ROS_ep$modeled), max(GI_ROS_ep$modeled)), 
+GII = c(geometric.mean(GII_ROS_ep$modeled), median(GII_ROS_ep$modeled),mean(GII_ROS_ep$modeled), sd(GII_ROS_ep$modeled), max(GII_ROS_ep$modeled)))
+
+# Using results of ROS to calculate the geometric mean, median and maximum for production area
+ROS_results_pa <- data.frame(paremeter = c("geometric medan", "median", "mean", "sd","maximum"),
+SaV = c(geometric.mean(SaV_ROS_pa$modeled), median(SaV_ROS_pa$modeled),mean(SaV_ROS_pa$modeled), sd(SaV_ROS_pa$modeled), max(SaV_ROS_pa$modeled)),
+GI = c(geometric.mean(GI_ROS_pa$modeled), median(GI_ROS_pa$modeled),mean(GI_ROS_pa$modeled), sd(GI_ROS_pa$modeled), max(GI_ROS_pa$modeled)), 
+GII = c(geometric.mean(GII_ROS_pa$modeled), median(GII_ROS_pa$modeled),mean(GII_ROS_pa$modeled), sd(GII_ROS_pa$modeled), max(GII_ROS_pa$modeled)))
+
+
+sum_ROS <- bind_rows (ROS_results, ROS_results_ep, ROS_results_pa, .id = "treatment")
+
+# Create a sheet in that workbook to contain the ROS descp stats
+sheet2 <- createSheet(wb, sheetName = "desc_stats")
+ 
+# Add table : add a data frame
+addDataFrame(sum_ROS, sheet, startRow=3, startColumn=1)
+
+# save the workbook to an Excel file
+saveWorkbook(wb, filename)
+
+```
+
+Now lets plot the monthly data for geometric mean and median virus concentrations, percentage positive per month
+```{r monthly stats, tidy = T,eval=T,echo=T, warning=FALSE, message=FALSE}
+
+# First load dataset grouped by prevalence, date and variable =virus
+monthly_prev <- all_virus %>%
+            as.data.frame() %>%
+            mutate(treatment = as.numeric(treatment)) %>%
+            mutate(date = as.yearmon(date), format= "%m-%Y") %>%
+            dplyr::group_by(date,variable,positive,treatment) %>%
+            summarise (n = n()) %>%
+            mutate(freq = n / sum(n))
+
+# check geometric mean, mean,median every month
+# need to work with NADA modelled dataset
+# recreate monthly but group by date and variable =virus and treatment
+       
+ros_month <-  function(df){
+  df <- df
+  # cannot calculate ros if all values are censored, so remove months where all values are censored
+  if((length(which(df[["status"]] == TRUE)))/(length(df[["status"]])) > 0.99) {
+    print("Error all values <LOQ, cannot compute descriptive statistics")
+    output <- data.frame(obs = c(df[["right"]]),
+                         censored =c(df[["status"]]),
+                         pp = c(rep_len(NA, length.out= length(df[["status"]]))),
+                         modeled = c(rep_len(NA, length.out= length(df[["status"]]))))
+                          as.data.frame(output)
+  } else {
+    # apply ROS to each monthly subset
+      output <- cenros(df[["right"]], df[["status"]])
+      as.data.frame(output)
+  }
+}
+
+# Using results of ROS to calculate the geometric mean, median and maximum for production area
+descp_stats <- function(x) {
+   df <- x
+  #could not model ros for all months
+  if(is.na(df[["modeled"]])== TRUE) {
+     output <- data.frame(geom_mean =c(ifelse(df[["obs"]]== 143, 81.5, 20)),
+                          median =c(ifelse(df[["obs"]]== 143, 81.5, 20)),
+                          mean =c(ifelse(df[["obs"]]== 143, 81.5, 20)),
+                          sd =c(NA),
+                          maximum =c(df[["obs"]][[1]]))
+  } else {
+  output <- data.frame(geom_mean =c(geometric.mean(df[["modeled"]])),
+                          median = c(median(df[["modeled"]])),
+                          mean = c(mean(df[["modeled"]])),
+                          sd = c(sd(df[["modeled"]])),
+                          maximum = c(max(df[["modeled"]])))
+  }
+}
+
+
+# apply function to ros_month to make dataframe containing modeled data for each month
+monthly <- all_virus %>%
+            mutate(date = as.yearmon(date), format= "%m-%Y") %>%
+            mutate(status = as.logical(status)) %>%
+            ungroup() %>% 
+            split(list(.$treatment,  .$variable, .$date))  %>%
+            map(dplyr::select, right, status) %>%
+            map(as.data.frame)  %>%  
+            map(ros_month) %>% 
+            map(descp_stats) %>% 
+            dplyr::bind_rows( .id = "source")  %>%
+            clean_names()  %>%
+            separate(source, into = c("treatment", "variable", "date"), sep = "\\.", remove =T)%>%
+            mutate(date = as.yearmon(date), format= "%m-%Y") %>%
+            mutate(treatment = as.numeric(treatment)) 
+
+  # need to combine monthly prevalence data with monthly descriptive parameters
+  overall_summary <-  full_join (monthly_prev, monthly)
+
+  
+# Set the limits of each axis manually:
+ylim.prim <- c(0, 1)   # in this example, precipitation
+ylim.sec <- c(0, 1300)    # in this example, temperature
+b <- diff(ylim.prim)/diff(ylim.sec)
+a <- b*(ylim.prim[1] - ylim.sec[1])
+
+library(ggsci)
+pa_summary <- overall_summary %>% filter(treatment == 0) %>% filter(positive == "Positive")
+ep_summary <- overall_summary %>% filter(treatment == 1)  %>%filter(positive == "Positive")
+
+xaxisbreak <- unique(overall_summary$date)
+
+ggplot() +
+geom_bar(data= ep_summary,  aes(x = date, y = freq, alpha = variable, width = 0.1) , stat ="identity", position ="dodge")+
+geom_line(data= ep_summary, linetype="dashed",
+size = 1.5, aes(x = date, y = a+maximum*b,colour=variable)) +
+geom_line(data= ep_summary, size = 1.5,aes(x = date, y = a+geom_mean*b,colour=variable)) +
+scale_color_nejm()  + 
+scale_fill_npg()+
+scale_y_continuous("prevalence", sec.axis = sec_axis(~ (. - a)/b, name = "geom_mean")) +
+scale_x_continuous(labels = date_format("%m-%y"), breaks = seq(from = min(overall_summary$date), 
+                            to = max(overall_summary$date)))
+  theme(axis.text.x = element_text(angle = 45),legend.position="bottom") +
+  theme_minimal()
+    
+
+```

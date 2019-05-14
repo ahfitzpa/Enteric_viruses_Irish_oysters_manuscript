@@ -1,0 +1,22 @@
+{
+    "collab_server" : "",
+    "contents" : "",
+    "created" : 1557515375471.000,
+    "dirty" : false,
+    "encoding" : "UTF-8",
+    "folds" : "45|71|68|0|\n72|73|102|0|\n104|74|134|0|\n136|77|169|0|\n171|72|195|0|\n199|74|253|0|\n255|77|311|0|\n313|73|367|0|\n371|76|399|0|\n401|76|430|0|\n432|74|454|0|\n456|86|511|0|\n546|75|609|0|\n612|76|677|0|\n681|78|724|0|\n",
+    "hash" : "977206944",
+    "id" : "4543B9E2",
+    "lastKnownWriteTime" : 1556901226,
+    "last_content_update" : 1557778251296,
+    "path" : "~/Documents/SaV/scripts/MI_censored_ LOQLOD_qPCR_data.Rmd",
+    "project_path" : "scripts/MI_censored_ LOQLOD_qPCR_data.Rmd",
+    "properties" : {
+        "cursorPosition" : "734,23",
+        "scrollLine" : "729"
+    },
+    "relative_order" : 1,
+    "source_on_save" : false,
+    "source_window" : "",
+    "type" : "r_markdown"
+}

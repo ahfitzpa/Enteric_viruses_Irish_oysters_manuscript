@@ -1,0 +1,87 @@
+---
+title: "Comparison of multiple imputation methods for LOQ/LOD qPCR data "
+author: "Amy H Fitzpatrick"
+date: "3/5/2019"
+output: word_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+stringsAsFactors = F 
+options(digits=2)
+```
+
+Install and/or loads libraries required to work functions in this rmarkdown notebook. 
+```{r libraries, echo=FALSE, warning=FALSE, message=FALSE}
+source('libraries.R')
+```
+
+## LOQ/LOD data in qPCR
+Handling data below the limit of detection or missing data is an issue across many scienific disciplines. Many approaches have been taken to address this in clinical trial data analysis, disease progression in epidemiology and often in microbiology where plate couns are 'too numerous to count'. 
+
+Limits of detection and quanitification used in the Marine Institute (MI) shellfish microbiology qPCRs methods have been defined following guidance from [CEFAS](https://eurlcefas.org/media/13957/lod-and-loq-guidance-note-v2.pdf). As per the document the limit of detection is based on a complementary log model (LOD~p~) (Wilrich and Wilrich et al., 2009) and the limit of quantification is defined as the lowest level above the LOD_95 where the standard deviation of the log-transformed results is $<$0.33.
+
+## Censored data analysis in R
+Refer to Canales et al., 2018 and Chen et al., 2013 for further information on left censored data. 
+
+Left censored data refers to data that is known to be below a certain value, so for example our LOQ or LOD for the norovirus or sapovirus RT-qPCR assays at the MI. This is a common issue in environmental surveillance studies and much of the current literature disuades from use of substitution methods for $<$LOQ/$<$LOD data points. Pouillot et al., 2015 reviewed survival analysis, bayesian interferance and traditional subsitution methods for environmental data on norovirus and male-specific coliphage and was later applied in a QMRA study by Duret et al., 2017. 
+
+Canales et al., 2018 have assessed the impact of multiple imputation and substitution methods, at varying degrees of censoring on QMRA outputs, when working with adenovirus concentration data. The higher the degree of censoring required (samples $<$LOQ/LOD) the greater the impact the multiple imputation or substitution method had on the QMRA output. 
+
+See the script cleandata for how data was prepared for analysis. Output of data cleaning is clean.csv in the data folder. The end product and production area datasets were generated, including additional columns left, right for input into various censor R packages. Left indicates lower limit and right indicates upper limit. So for exanple, any sample with 80 gc\.g of NoV GI will have a right censor of 100 (LOQ) and a left censor of 20 (LOD). Furthermore, a treatment column, indicating 0 for production area and 1 for end product was added when working with overall data. A final column was added to indicate if the dataset was censored. For certain packages, the format required was TRUE, FALSE while others required 0,1 or alternative numerical coding. Alterations to the generated datasets will be made throughout this document so please check these points in the code in the markdown file. A traditional substitution dataset was also prepared for comparision using the 1/2 LOQ method. 
+
+The longform datasets were melted using the tidyverse package and then a SaV specific dataset was generated for each scenario, end product, production area, combined and total virus. 
+
+In this file three R package will be used for the same purpose, multiple imuptation of values . $<$LOQ/$<$LOD in end product and production area samples, tested for NoV GI, GII and SaV. In essence this means that we are working with 3 viruses, three treatment options (end product, production area, disregard treatment) and can either be treated as left censored or interval censored data. There are many iterations of the same proceses going on in the background script. I will only demonstrate the SaV production area and end product dataset. Some pacakges only allow for left censored anlaysis, others only allow for interval censor analysis. 
+
+```{r clean, echo=FALSE, warning=FALSE, message=FALSE}
+source('cleandata.R')
+```
+
+## Distribution fitting in R
+The fitdistR plus package is an excellent package in R which allows ditribution fitting methods to be applied to continuous or discrete data, censored and non-censored data. Goodness of fit estimates and model assessment estimates are available for fitdistRplus objects. 
+
+From current knowledge, we know that NoV is log normally distributed in a batch, so for the purpose of etimating the LOD/LOD data points, it is only a matter of choosing the shape parameters. They can be taken from the fitting done for the FoVIRA complete dataset or using the shape parameters from Kevin Hunt's PhD thesis. 
+
+Sapovirus was not reviewed under Hunt (2019) so I applied fitdistRplus fitdistcens funcion to the SaV dataset. See the R code below for how the FoVIRA dataset was loaded into R. Columns not necessary for downstream analysis were removed and the overall dataset divided into production area and end product, as while both demonstrate log normal distribution of viruses, the shape parameters are different. If you wish to see the R script used to clean and arrange the data for downstream analysis, please go to the sections that look like the image below and change echo = T. 
+
+<img src="trad_p.png" alt="Traditional substitution", width = "50%">
+<img src="pa_p.png" alt="Production area with censoring", width = "50%">
+
+As the plots and tables show, the log normal distribution results in the lowest values (relative quality) and the closest fit to the true data's shape using the fitdistrcens function. Therefore, for the multiple imputation methods in the packages NADA, IcenReg and Surv, log normal options should be chosen when possible. 
+
+<img src="ep_p.png" alt="End product with censoring", width = "50%">
+
+As is already known for NoV GI and GII, log normal distribution is the most appropriate probability distribution. The shape parameters presented for the production area samples and the end product samples are slightly different. The meanlog is higher in the production area samples as a greater percentage are positive at levels higher than the LOQ compared to the end product samples tested during the same period. Traditional substitution results in a poorer fit of all distributions and log normal fitting cannot be applied due to the non detects in the dataset. 
+
+Install and/or loads libraries required to work functions in this rmarkdown notebook. 
+```{r fitdistrplus, echo=FALSE, warning=FALSE, message=FALSE}
+source('fitdistrplus.R')
+```
+
+## NADA package
+
+Refer to guidelines in text: Nondetects And Data Analysis: Statistics for Censored Environmental Data Hesel et al., 2006
+Issues with substitution methods, for example altering the true distribution data and reducing strength of ANOVA test, resulting in non significant p values when comapring groups. NADA provides three methods for assessing censored datasets that can all handle multiple detection limtis, 
+
+* **MLE (Maximum Likelihood Estimation)**
++ theoretically best method if data follow a specified distribution.
++ Parametric.
+
+* **Kaplan-Meier / Turnbull**
++ estimate the percentiles (cdf) for detected data, accounting for the
+positions of nondetects.
++ Nonparametric (no distribution shape assumed).
+
+* **Robust ROS**
++ regression on probability plot
++ parametric method for nondetects; nonparametric method for
+detects.
+
+First step is to prepare the long form datasets for use with the NADA package. In NADA, TRUE means left censored data FALSE refers to detected value. 
+
+<img src="lnorm_ICENReg_p.png" alt="Log normal censored data fit using ICENReg", width = "50%">
+<img src="cumdist_sav.png" alt="Cumulative distribution censored data ICENReg", width = "50%">
+
+## Survival package
+The survival package in R is widely used for time series survival analysis, but can also be applied for limited left censor data anlysis or interval data analysis. You must first create a surv object, which can be set as type left or right for our purposes. 

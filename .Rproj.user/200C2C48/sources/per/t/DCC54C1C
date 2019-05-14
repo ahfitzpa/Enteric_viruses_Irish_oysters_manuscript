@@ -1,0 +1,22 @@
+{
+    "collab_server" : "",
+    "contents" : "",
+    "created" : 1557778407588.000,
+    "dirty" : false,
+    "encoding" : "UTF-8",
+    "folds" : "",
+    "hash" : "136286207",
+    "id" : "DCC54C1C",
+    "lastKnownWriteTime" : 1557776926,
+    "last_content_update" : 1557776926,
+    "path" : "~/Documents/SaV/scripts/IcenReg_sav.R",
+    "project_path" : "scripts/IcenReg_sav.R",
+    "properties" : {
+        "cursorPosition" : "17,0",
+        "scrollLine" : "11"
+    },
+    "relative_order" : 3,
+    "source_on_save" : false,
+    "source_window" : "",
+    "type" : "r_source"
+}

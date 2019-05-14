@@ -1,0 +1,29 @@
+{
+    "collab_server" : "",
+    "contents" : "",
+    "created" : 1557695124681.000,
+    "dirty" : false,
+    "encoding" : "",
+    "folds" : "",
+    "hash" : "0",
+    "id" : "5D42E788",
+    "lastKnownWriteTime" : 6,
+    "last_content_update" : 1557695124681,
+    "path" : null,
+    "project_path" : null,
+    "properties" : {
+        "cacheKey" : "3D1662C9",
+        "caption" : "clean",
+        "contentUrl" : "grid_resource/gridviewer.html?env=&obj=clean&cache_key=3D1662C9",
+        "displayedObservations" : "1284",
+        "environment" : "",
+        "object" : "clean",
+        "preview" : "0",
+        "totalObservations" : "1284",
+        "variables" : "12"
+    },
+    "relative_order" : 4,
+    "source_on_save" : false,
+    "source_window" : "",
+    "type" : "r_dataframe"
+}
