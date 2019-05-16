@@ -6,6 +6,9 @@
   library(tidyverse) # for readxl, dplyr functionality
   library(purrr) # for mapping iteratively 
   
+  # source user defined functions
+  source('scripts/custom_functions.R')
+  
   #load cleaned dataset
   clean <- read_csv("data/clean.csv") 
   
@@ -16,6 +19,7 @@
     mutate(treatment = as.factor(treatment)) %>% 
     mutate(variable = as.factor(variable)) 
 
+############################################################################################################
   # create censor groups
   # use right column, as left censor means any value less than stated value
   nada <- Cen(clean$right, clean$status, type = "left")
@@ -35,6 +39,7 @@
     labs(title="ROS model SaV",x="Treatment", y = "gc/g")+
     theme_classic()  
   
+############################################################################################################  
   # Fit MLE lognormal regression models to censored datasets
   treatment_Ln <-with(clean,cenmle(clean$right, cen = clean$status, groups = clean$treatment),dist="lognormal")
   variable_Ln <-with(clean,cenmle(clean$right, cen = clean$status, groups = clean$variable),dist="lognormal")
@@ -54,24 +59,14 @@
   NoV_GII_ROS <- cenros(NoV_GII$right, cen = NoV_GII$status)
   
   # Statistic of interest
-  #  confidence interval correspond to the 2.5th and 97.5 th percentiles of the values obtained for the 500 bootstrap samples.
-  mean.ros <- function(dat){
-    mean(NADA::ros(dat$right,dat$status))
-  }
-  
   library(boot)
   data <- data.frame(SaV$right, SaV$status)
-  names(data)=c("right","status")
+  names(data) <- c("right","status")
   res <- censboot(data,mean.ros,R=1000)
   lq_sav <- quantile(res$t,.025) 
   hq_sav <-quantile(res$t,.975)
   
-  ## confidence interval for the 75th percentile, 500 bootstrap samples
-  quan.ros <- function(dat,p=.75){
-    quantile(ros(dat$right,dat$status),p)
-  }
-  
-  res.quan = censboot(data,quan.ros,R=1000) 
+  res.quan <- censboot(data,quan.ros,R=1000) 
   sp_lq_sav <- quantile(res.quan$t,.025)
   sp_hq_sav <- quantile(res.quan$t,.975)
   
@@ -81,34 +76,8 @@
   novgi_cen_sum <- formattable(round(censtats(NoV_GI$right, cen = NoV_GI$status),2))
   novgii_cen_sum <- formattable(round(censtats(NoV_GII$right, cen = NoV_GII$status),2))
   
-  #obtain a 95% confidence interval on the mean difference between groups on the log scale
-  DiffCI=function(cenobj,conf.level=0.95,ngroups=2){
-    #This function requires as its argument a cenmle object
-    #it is also possible to request confidence level desired
-    #and the number of groups that have differences where
-    #intervals are needed
-    results=summary(cenobj) #they need to pass the fn a cenmle object
-    variance=results[8]
-    v2=unlist(variance)
-    v3=matrix(data=v2,ncol=ngroups+1,nrow=ngroups+1)
-    coef=unlist(results[7])
-    diffs=coef[2:ngroups]
-    vars1=diag(v3)
-    ses=sqrt(vars1[2:ngroups])
-    #remember this is essentially based on a z distribution
-    critical1=(1-conf.level)/2
-    critical2=abs(qnorm(critical1))
-    width=critical2*ses
-    163
-    #need to get the value of the difference to put in the middle!!
-    lls=diffs-width
-    uls=diffs+width
-    interval=cbind(lls,uls)
-    colnames(interval)=c("lower","upper")
-    return(interval)
-  }#ends DiffCI
-  
-  # difference in the means of the log distributions associated with the p-value
+############################################################################################################
+# difference in the means of the log distributions associated with the p-value
   # non parametric comparison for more than two groups
   contrasts(clean$variable)<- contr.treatment(3)
   clean$variable <- ordered(clean$variable, c("SaV", "NoV_GI", "NoV_GII"))
@@ -134,6 +103,7 @@
   treatment.nonparfit2G <- with(treatment2G, cendiff(obs= right, censored = status, groups = treatment))
   #  p value indicates tha treatment groups are significantly different  p= <2e-16 for all viruses
   
+############################################################################################################
   # compare treatment group for each virus 
   # sav
   treatment_sav <- SaV[SaV$treatment=="0" | SaV$treatment== "1", ]

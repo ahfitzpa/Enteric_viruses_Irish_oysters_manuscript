@@ -9,6 +9,8 @@ library(tidyverse) # for readxl, dplyr functionality
 library(purrr) # for mapping iteratively 
 Sys.setenv(R_GSCMD = "/usr/local/bin/gs")
 
+# source user defined functions
+source('scripts/custom_functions.R')
 
 #load cleaned dataset
 clean <- read_csv("data/clean.csv") 
@@ -49,25 +51,8 @@ str(magick::magick_config())
 library(webshot) # for kableextra
 # webshot::install_phantomjs()
 Sys.setenv("PATH"=sprintf("%s;C:\\Users\\amyfitzpatrick\\Documents\\Packages\\TinyTeX\\bin\\x86_64-darwin",Sys.getenv("PATH")))
-#set formating function for table outputs
-tbl_format <- function (x) {
-               x %>% 
-               kable(format = "latex", booktabs = T) %>%
-               kable_styling(latex_options = c( "hold_position"),
-                position = "float_right", full_width = F) %>%
-               add_header_above(c("Goodness of fit for each distribution" =6))%>% 
-    kableExtra::kable_as_image(save_kable("./tables/gof.pdf"))
-            
-}
 
 fit_summary <- purrr::map(nest_SaV$Fit, ssdtools::ssd_gof) %>% lapply(tbl_format) 
-
-# create function to output dataframe of shape parameters for log normal distrbution
-LN_fits <- function(list) {
-  data.frame(virus= c("SaV"),
-             sdlog= c(list[[1]][[1]][[2]]), 
-             meanlog= c(list[[1]][[1]][[1]]))
-}
 
 # save shape parameters of log normal distribution
 shape_results <- lapply(nest_SaV$Fit, LN_fits) %>% lapply(tbl_format) %>%
