@@ -140,30 +140,28 @@ LN_fits <- function(list) {
 }
 
 # calculate ros
-ros_month <-  function(x){
-  
-  df <- x
-  true <- length(which(df$status == TRUE))
-  length_col <- length(df$status)
-  rate <- (true/length_col) > 0.99
-  true_rate  <- true == 0
+ros_month <-  function(df){
+  censor <- length(which(df$status == TRUE))
+  length_cens <- length(df$status)
+  rate <- (censor/ length_cens)
   
   # cannot calculate ros if all values are censored, so remove months where all values are censored
-  if (is.null(df) == T) {
+  #  some data frames are empty as there were no oysters sampled for that specific on that day 
+  if (is.na(df)) {
     output <- data.frame(obs = c(rep_len(NA,length.out=1)),
                          censored = c(rep_len(NA,length.out=1)),
                          pp = c(rep_len(NA,length.out=1)),
                          modeled = c(rep_len(NA,length.out=1)))
-    } else if (true_rate  == TRUE ) { 
-    output <- data.frame(obs = c(df$right),
-                         censored =c(df$status),
-                         pp = c(rep_len(NA, length.out= length(df$status))),
-                         modeled = c(rep_len(NA, length.out= length(df$status))))
-    } else if (rate == TRUE) { 
+    } else if (length(df$status == TRUE) == length(df$status)) { 
       output <- data.frame(obs = c(df$right),
                            censored =c(df$status),
-                           pp = c(rep_len(NA, length.out= length(df$status))),
-                           modeled = c(rep_len(NA, length.out= length(df$status))))
+                           pp = c(rep_len(NA, length.out= length_cens)),
+                           modeled = c(rep_len(NA, length.out=length_cens)))
+    } else if (rate > 0.99 ){
+      output <- data.frame(obs = c(df$right),
+                           censored =c(df$status),
+                           pp = c(rep_len(NA, length.out= length_cens)),
+                           modeled = c(rep_len(NA, length.out=length_cens)))
     } else {
       # apply ROS to each monthly subset
       output <- NADA::cenros(df$right, df$status)
@@ -173,15 +171,10 @@ ros_month <-  function(x){
 # Using results of ROS to calculate the geometric mean, median and maximum for production area
 descp_stats <- function(x) {
   df <- x
+  # if all items are censored
+  censor <- length(which(df$censored == TRUE)) == length(df$censored)
   #could not model ros for all month
-if(is.null(df)) {
-          output <- data.frame(geom_mean =c(ifelse(df$obs== 143, 81.5, 20)),
-                              median =c(ifelse(df$obs== 143, 81.5, 20)),
-                              mean =c(ifelse(df$obs== 143, 81.5, 20)),
-                              sd =c(rep_len(NA, length.out= length(df$obs))),
-                              maximum =c(rep_len(df$obs[[1]], length.out= length(df$obs)))
-         )
-          } else if (df$censored == TRUE) {
+if (censor == T) { # if all items are censored
             
           output <- data.frame(geom_mean =c(ifelse(df$obs== 143, 81.5, 20)),
                                 median =c(ifelse(df$obs== 143, 81.5, 20)),
@@ -190,7 +183,6 @@ if(is.null(df)) {
                                 maximum =c(rep_len(df$obs[[1]], length.out= length(df$obs)))
             )
           } else {
-          
     output <- data.frame(geom_mean =c(psych::geometric.mean(df$modeled)),
                            median = c(median(df$modeled)),
                            mean = c(mean(df$modeled)),
@@ -199,6 +191,14 @@ if(is.null(df)) {
                          )
           }
   }
+
+if(is.null(df)) { # if dataframe is empty
+  output <- data.frame(geom_mean =c(ifelse(df$obs== 143, 81.5, 20)),
+                       median =c(ifelse(df$obs== 143, 81.5, 20)),
+                       mean =c(ifelse(df$obs== 143, 81.5, 20)),
+                       sd =c(rep_len(NA, length.out= length(df$obs))),
+                       maximum =c(rep_len(df$obs[[1]], length.out= length(df$obs)))
+  )}
 
 # function to apply robust regression on order statistics fit
 nada_ros <-  function(x)

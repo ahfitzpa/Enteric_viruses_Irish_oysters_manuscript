@@ -21,7 +21,7 @@ list2env(split(clean, clean$variable), envir = .GlobalEnv)
 library(zoo)
 monthly_prev <- clean %>%
   mutate(treatment = as.character(treatment))%>%
-  mutate(date = zoo::as.Date(date))   %>%
+  mutate(date = zoo::as.yearmon(date))   %>%
   dplyr::group_by(date,variable,positive,treatment) %>%
   summarise (n = n()) %>%
   mutate(freq = n / sum(n)) 
@@ -33,21 +33,21 @@ monthly_prev <- clean %>%
 # apply function to ros_month to make dataframe containing modeled data for each month
 monthly <- clean %>%
   mutate(treatment = as.character(treatment))%>%
+  mutate(date = zoo::as.yearmon(date))%>%
   split(list(.$treatment,  .$variable, .$date))  %>%
   map(dplyr::select, right, status) %>%
   map(ros_month) %>% 
   map(descp_stats) %>% 
   dplyr::bind_rows( .id = "source")  %>%
   janitor::clean_names()  %>%
-  separate(source, into = c("treatment", "variable", "date"), sep = "\\.", remove =T) %>%
-  mutate(date = zoo::as.Date(date))
+  separate(source, into = c("treatment", "variable", "date"), sep = "\\.", remove =T) 
 
 # need to combine monthly prevalence data with monthly descriptive parameters
 overall_summary <-  full_join (monthly_prev, monthly)
 
 # Set the limits of each axis manually:
-ylim.prim <- c(0, 1)   # in this example, precipitation
-ylim.sec <- c(0, 1300)    # in this example, temperature
+ylim.prim <- c(0, 1)   # in this example, prevalence 1- 100 percent
+ylim.sec <- c(0, 1300)    # in this example, virus gc/g
 b <- diff(ylim.prim)/diff(ylim.sec)
 a <- b*(ylim.prim[1] - ylim.sec[1])
 
