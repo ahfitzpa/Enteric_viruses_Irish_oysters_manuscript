@@ -140,65 +140,92 @@ LN_fits <- function(list) {
 }
 
 # calculate ros
-ros_month <-  function(df){
-  censor <- length(which(df$status == TRUE))
-  length_cens <- length(df$status)
-  rate <- (censor/ length_cens)
+ros_month <-  function(x){
   
+  df <- x
   # cannot calculate ros if all values are censored, so remove months where all values are censored
   #  some data frames are empty as there were no oysters sampled for that specific on that day 
-  if (is.na(df)) {
-    output <- data.frame(obs = c(rep_len(NA,length.out=1)),
-                         censored = c(rep_len(NA,length.out=1)),
-                         pp = c(rep_len(NA,length.out=1)),
-                         modeled = c(rep_len(NA,length.out=1)))
-    } else if (length(df$status == TRUE) == length(df$status)) { 
-      output <- data.frame(obs = c(df$right),
-                           censored =c(df$status),
-                           pp = c(rep_len(NA, length.out= length_cens)),
-                           modeled = c(rep_len(NA, length.out=length_cens)))
-    } else if (rate > 0.99 ){
-      output <- data.frame(obs = c(df$right),
-                           censored =c(df$status),
-                           pp = c(rep_len(NA, length.out= length_cens)),
-                           modeled = c(rep_len(NA, length.out=length_cens)))
-    } else {
-      # apply ROS to each monthly subset
-      output <- NADA::cenros(df$right, df$status)
-       }
+  
+  if(  ((length(which(df[['status']] == FALSE)))/(length(df[['status']]))) > 0.01 ) { 
+  
+    # apply ROS to each monthly subset
+    output <- NADA::cenros(df[['right']], df[['status']]) %>% as_tibble()
+  
+  } else if ( (length(df[['status']] == TRUE)) == (length(df[['status']])) ) { 
+      output <- data.frame(obs = c(df[['right']]),
+                           censored =c(df[['status']]),
+                           pp = c(rep_len(NA, length.out=  length(df[['status']]))),
+                           modeled = c(rep_len(NA, length.out= length(df[['status']]))))
+      
+    } else { ( ((length(which(df[['status']] == TRUE)))/(length(df[['status']]))) > 0.99 ) 
+      output <- data.frame(obs = c(df[['right']]),
+                           censored =c(df[['status']]),
+                           pp = c(rep_len(NA, length.out= length(df[['status']]))),
+                           modeled = c(rep_len(NA, length.out= length(df[['status']]))))
+    
     }
+    return(output)
+  }
 
 # Using results of ROS to calculate the geometric mean, median and maximum for production area
 descp_stats <- function(x) {
   df <- x
-  # if all items are censored
-  censor <- length(which(df$censored == TRUE)) == length(df$censored)
+ 
   #could not model ros for all month
-if (censor == T) { # if all items are censored
+ if(  ((length(which(df[['censored']] == FALSE)))/(length(df[['censored']]))) > 0.01 ) { # if all items are censored
             
-          output <- data.frame(geom_mean =c(ifelse(df$obs== 143, 81.5, 20)),
-                                median =c(ifelse(df$obs== 143, 81.5, 20)),
-                                mean =c(ifelse(df$obs== 143, 81.5, 20)),
-                                sd =c(rep_len(NA, length.out= length(df$obs))),
-                                maximum =c(rep_len(df$obs[[1]], length.out= length(df$obs)))
-            )
+   output <- data.frame(geom_mean =c(psych::geometric.mean(df[['modeled']])),
+                        median = c(median(df[['modeled']])),
+                        mean = c(mean(df[['modeled']])),
+                        sd = c(sd(df[['modeled']])),
+                        maximum = c(max(df[['modeled']]))
+   )
+         
           } else {
-    output <- data.frame(geom_mean =c(psych::geometric.mean(df$modeled)),
-                           median = c(median(df$modeled)),
-                           mean = c(mean(df$modeled)),
-                           sd = c(sd(df$modeled)),
-                           maximum = c(max(df$modeled))
-                         )
+            dummy <- ifelse(df[['obs']] == 143, 81.5, 20) 
+            max_dummy <- max(df[['obs']])
+            output <- data.frame(geom_mean =c(dummy[[1]]),
+                                 median =c(dummy[[1]]),
+                                 mean =c(dummy[[1]]),
+                                 sd =c(NA),
+                                 maximum =c(max_dummy[[1]])
+            )
           }
+  return(output)
   }
 
-if(is.null(df)) { # if dataframe is empty
-  output <- data.frame(geom_mean =c(ifelse(df$obs== 143, 81.5, 20)),
-                       median =c(ifelse(df$obs== 143, 81.5, 20)),
-                       mean =c(ifelse(df$obs== 143, 81.5, 20)),
-                       sd =c(rep_len(NA, length.out= length(df$obs))),
-                       maximum =c(rep_len(df$obs[[1]], length.out= length(df$obs)))
-  )}
+plot_prevalence  <- function(df, ylim.prim, ylim.sec, b, a){ 
+  ggplot() +
+    geom_bar(data= df,  aes(x = date, y = freq, fill = variable), stat = "identity",
+             width = 20, position = position_dodge(preserve = "single")) +
+    geom_line(data= df, linetype="dashed",
+              size = 1.5, aes(x = date, y = a+maximum*b,colour=variable),
+              alpha=0.7) +
+    geom_line(data= df, size = 1.5,aes(x = date, y = a+geom_mean*b,colour=variable),
+              alpha=0.7) +
+    scale_color_nejm()  + 
+    scale_fill_grey(start = 0.2, end = 0.6)+
+    scale_y_continuous("prevalence", sec.axis = sec_axis(~ (. - a)/b, name = "genome copies/g")) +
+    scale_x_date(date_labels = "%m-%y", date_breaks = "1 month" )  +
+    theme(axis.text.x = element_text(angle = 45),legend.position="bottom")  
+}
+
+plot_prevalence_facet  <- function(df, ylim.prim, ylim.sec, b, a){ 
+  ggplot() +
+    geom_bar(data= df,  aes(x = date, y = freq, fill = variable), stat = "identity",
+             width = 20, position = position_dodge(preserve = "single")) +
+    geom_line(data= df, linetype="dashed",
+              size = 1.5, aes(x = date, y = a+maximum*b,colour=variable),
+              alpha=0.7) +
+    geom_line(data= df, size = 1.5,aes(x = date, y = a+geom_mean*b,colour=variable),
+              alpha=0.7) +
+    scale_color_nejm()  + 
+    scale_fill_grey(start = 0.2, end = 0.6)+
+    scale_y_continuous("prevalence", sec.axis = sec_axis(~ (. - a)/b, name = "genome copies/g")) +
+    scale_x_date(date_labels = "%m-%y" )  +
+    theme(axis.text.x = element_text(angle = 45),legend.position="bottom")  +
+    facet_grid(cols = vars(variable))
+}
 
 # function to apply robust regression on order statistics fit
 nada_ros <-  function(x)

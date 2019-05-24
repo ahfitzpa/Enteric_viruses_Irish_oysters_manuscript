@@ -1,0 +1,106 @@
+---
+title: 'Sapovirus prevalence in Irish oysters: A comparison between production areas
+  and market ready oysters'
+author: "Amy H Fitzpatrick"
+date: "20/5/2019"
+output: redoc::redoc
+---
+
+```{r setup}
+
+```
+
+## Abstract
+
+
+## Introduction
+
+## Materials and methods
+
+### Oyster sampling
+Between April 2017 and March 2018, oysters were sampled from production areas and from end product batches at seven shellfisheries in Ireland. Frequency of sampling fluctuated throughout the year. This was due to increased sampling during periods of higher norovirus prevalence in oysters and during transitional periods, when the prevalence decreased. Two shellfisheries submitted end product samples only, one shellfishery submitted production samples only, whereas the four other shellfisheries submitted both production area and end product samples. Not all end products were depurated, as some oysters were harvested from Class A production sites, with a history of low norovirus prevalence, rarely detecting levels above the limit of quantification for NoV GI and GII (100 genome copies/g (gc/g)). In total 428 samples were tested, 280 end product samples and 198 production area samples. 
+A separate small scale retail survey took place in November and April (n= 43) in three cities around Ireland. Oysters were bought directly on the market at fishmongers, supermarkets and speciality shops. These samples were primarily fresh oysters from Irish production areas, however a few were imported, shucked and frozen. 
+
+###  Preparation of oyster samples for qRT-PCR analysis
+ISO 15216-1:2017 was adhered to in terms of oyster preparation, virus extraction and viral RNA extraction. Prior to shucking, oysters were cleaned using potable water. For each sample submitted; a minimum of ten oysters were shucked and the digestive tract (DT) dissected from the whole oyster. A minimum of 2 g of DT was required for virus extraction. 
+The dissected DT was finely chopped using a sterile razor blade and homogenised. Two grams of DT was then spiked with 10 μl of the internal process control (IPC) virus (Mengo virus strain MC0) for evaluation of virus extraction efficiency [@costafreda_development_2006] and treated with 2 ml Proteinase K (100 μg ml−1). Samples were incubated at 37 °C for 60 min, with shaking at 150 rpm followed by incubation for 15 min at 60 °C. Following centrifugation at 3000×g for 5 min, supernatants were retained for RNA extraction and stored at −80°C until viral RNA extraction.
+
+###  Viral RNA Extraction 
+RNA was extracted from 500 μl of the DT supernatants using NucliSENS® magnetic extraction reagents (bioMérieux) and the NucliSENS® MiniMAG® extraction platform and eluted into 100 μl of elution buffer. RNA extracts were stored at − 80°C until the RT-PCR analysis was conducted. RNA was also extracted from 10 μl of the IPC sample for evaluation of extraction efficiency. A single negative extraction control (water only) was processed alongside the oyster samples during viral RNA extraction.
+
+###  Detection of sapovirus using one-step qRT-PCR
+Biosystems AB7500 instrument (Applied Biosystems, Foster City, CA), LightCycler® 96 System (Roche) and the RNA Ultrasense one-step qRT-PCR system (Invitrogen). The reaction was prepared by combining 5 μl of the extracted RNA sample and 20 μl of the reaction mix; containing 400 nM of the forward primers, 400 nM reverse primer, 200 nM of the sequence specific probes, 1x ROX reference dye and 1.25 μl of enzyme mix. Previously described primers and probes: SaV124F, SaV1F, SaV5F, SaV1245R, SzV124TP and SaV5TP were used in the SaV assay [@oka_detection_2006]. The Mengo110, Mengo209 primers and Mengo147 probe were used in IPC assay [@pinto_characterization_1999].  Samples were assessed for extraction efficiency as part of the routine norovirus testing in the Marine Institute. Therefore, the SaV assay and the IPC assay were run on separate plates, under different PCR cycling conditions. 
+Extraction efficiency was assessed by comparing the Cq value of the sample spiked with IPC virus to a standard curve obtained by preparing log dilutions of the RNA extracted from 10 μl Mengo virus, and was subsequently expressed as percentage extraction efficiency. Samples with the extraction efficiency greater than 1% were accepted for inclusion in this study [@noauthor_iso_2017]. 
+For the SaV assay, the 96 well optical plate reaction plate was incubated at 55°C for 60 min, 95 °C for 5 min, and then 45 cycles of PCR were performed, with 1 cycle consisting of 94 °C for 15 s and 60 °C for 1 min. All samples were analysed in duplicate. 
+All samples were first tested using a qualitative RT-PCR, including a negative extraction control, non-template control (water) and PCR positive control, in order to control for cross-contamination.
+All samples that tested positive for SaV with suitable extraction efficiencies, were analysed on a plate containing a log dilution series of SaV plasmids (ranging from 1x100 to 1x105 copies/µl) in duplicate to allow for quantification of SaV RNA in RNA/µl, alongside the controls aforementioned. The number of RNA copies in sapovirus positive samples was determined by comparing the Cq value to the standard curves. The final concentration was then adjusted to reflect the volume of sample analysed and expressed as the number of detectable virus genome copies per gram of DT.
+
+### Data analysis
+All data analysis was conducted using R statistics [@r_core_team_r_2013]. Samples were included in the final data set only if they met the following criteria:
+
+* Date sampled
+* Date received
+* Temperature on receipt, < 15°C
+* Clearly marked as production area or end product
+* maximum two samples per shellfish company per week during the winter period
+* maximum four samples per shellfish company per month during the summer period
+* RT-PCR results for NoV GI,NoV GII and SaV meeting quality criteria (IPC extraction efficiency and ECRNA inhibition)
+
+#### Left censored data analysis
+A large proportion of the reported concentration values collected for analysis were below the LOQ or LOD. This data is considered to be left censored. In order to include left censored data it as necessary to include LOD estimates for all nondetect measurements. 
+
+Pouillot et al., 2015 assessed the impact of traditional substitute and cesnored approaches for data below the limit of quantification or above the level of enumeration for norovirus GI and GII male specific coliphages. Substitution or removal of LOQ values introduces bias into the interference process. Censored data approaches provided provided more accurate estimates though the impact of censoring may reduce power in the statistical analysis [@pouillot_meta-analysis_2015]. 
+
+
+Canales et al., 2018 applied censoring to log normally distributed enterovirs water surveillance data. Data sets were simulated to present various levels of censoring from low 10\% to severe at 90\%. They found that multiple imputation of data using the fitdistRplus package provided lowest biases and RMSEs and in the context of QMRA, captured infection risk even in datasets with severe censoring [@canales_methods_2018]. MLE did perform well for highly skewed datasets, producing larger mean square erros and substitution methods actually outperformed MLE and Kaplan Meier estimation using the NADA package. 
+
+[@chen_bayesian_2013]
+Chen et al., 2013 employed a bayesian approach using Gibbs sampling to generate multiple plasuible datasets, providing valus for LOQ or LOD data. 
+
+[@efsa_management_2010]
+
+Widely recognised that the substiution method is biased and does not account for the overall distirbution of detect samples. Despite this it is widley used, as it is a; easy to implement and b, easy to understand the ouputs and c, produces conservative risks estimates if applied in risk assessment. 
+
+[@kato_bayesian_2013]
+
+[@10.1093/biostatistics/1.4.355]
+
+
+Left censored data refers to data that is known to be below a certain value, so for example our LOQ or LOD for the norovirus or sapovirus RT-qPCR assays at the MI. This is a common issue in environmental surveillance studies and much of the current literature disuades from use of substitution methods for <LOQ/<LOD data points. Pouillot et al., 2015 reviewed survival analysis, bayesian interferance and traditional subsitution methods for environmental data on norovirus and male-specific coliphage and was later applied in a QMRA study by Duret et al., 2017. 
+
+Canales et al., 2018 have assessed the impact of multiple imputation and substitution methods, at varying degrees of censoring on QMRA outputs, when working with adenovirus concentration data. The higher the degree of censoring required (samples $<$LOQ/LOD) the greater the impact the multiple imputation or substitution method had on the QMRA output. 
+
+## Distribution fitting in R
+The fitdistR plus package is an excellent package in R which allows ditribution fitting methods to be applied to continuous or discrete data, censored and non-censored data. Goodness of fit estimates and model assessment estimates are available for fitdistRplus objects. 
+
+From current knowledge, we know that NoV is log normally distributed in a batch, so for the purpose of etimating the LOD/LOD data points, it is only a matter of choosing the shape parameters. They can be taken from the fitting done for the FoVIRA complete dataset or using the shape parameters from Kevin Hunt's PhD thesis. 
+
+Sapovirus was not reviewed under Hunt (2019) so I applied fitdistRplus fitdistcens funcion to the SaV dataset. See the R code below for how the FoVIRA dataset was loaded into R. Columns not necessary for downstream analysis were removed and the overall dataset divided into production area and end product, as while both demonstrate log normal distribution of viruses, the shape parameters are different. If you wish to see the R script used to clean and arrange the data for downstream analysis, please go to the sections that look like the image below and change echo = T. 
+
+The limit of quantification (LOQ) for the SaV assay was 163 genome copies/g. Any result demonstrating a sapovirus concentration <LOQ was analysed for descriptive statistics using the NADA, survival and IcenReg packages in R statistics, implementing an interval or left censored approach [@r_core_team_r_2013]. Samples which tested positive for SaV using the qualitative assay but negative in the quantitative assay were assumed to be <LOD of 143 gc/g and a value of 81.5 gc/g ( ½ LOQ) was used as a substitute data point for intermediary analysis, prior to censoring (n = 29). 
+As SaV and GI had greater than 50% censoring a Regression on Order Statistics (ROS) was used for the calculation of descriptive statistics. ROS assumes that the data follow a lognormal distribution and produces a probability plot of the log of the ordered data versus the quantiles of a standardized normal, resulting in a straight line. Thus, the mean and standard deviation for the log of the data can be obtained. Had censoring levels been less than 50%, maximum likelihood estimation or Kaplan Meier methods could have been implemented. 
+
+## Results
+
+### Distribution fitting methods for sapovirus
+
+### Prevalence
+54% GI <LOQ
+25% <LOQ GII
+85% <LOQ SaV
+Table 1: 
+Overall prevalence of 3 viruses production area vs end product
+
+Table 2: 
+Descriptive statistics of 3 viruses production area vs end product
+
+Figure 1: 
+SaV median gc/g or geometric mean for various substitution methods of LOQ data 
+
+Figure 2 A: 
+Monthly mean and prevalence SaV vs NoV GI and GII
+
+## Discussion
+pro and cons of NADA 
+
+## reference
