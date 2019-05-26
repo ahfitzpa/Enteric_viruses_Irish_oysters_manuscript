@@ -7,19 +7,49 @@ check_pos <- function (x) {
     summarise((n()/ nrow(.))*100)
 }
 
-# create functions to measure sav % prevalence below LOQ
+# create functions to measure nov degree of censoring
+nov_censor <- function (x) {
+  x  %>%
+    group_by(detected < 100 ) %>%
+    summarise((n()/ nrow(.))*100)
+}
+
+# create functions to measure nov degree of censoring
+sav_censor <- function (x) {
+  x  %>%
+    group_by(detected < 163 ) %>%
+    summarise((n()/ nrow(.))*100)
+}
+
+# create functions to measure nov % prevalence below LOQ 
 sav_pos_LOQ <- function (x) {
-    x  %>%
+     x  %>%
     filter(positive == TRUE) %>%
     group_by(detected < 163 & detected > 0) %>%
     summarise((n()/ nrow(.))*100)
 }
 
-# create functions to measure nov % prevalence below LOQ
-nov_pos_LOQ <- function (x) {
+# create functions to measure sav % prevalence below LOQ and above LOD
+sav_pos_LOQ_LOD <- function (x) {
     x  %>%
     filter(positive == TRUE) %>%
+    group_by(detected < 163 & detected > 142) %>%
+    summarise((n()/ nrow(.))*100)
+}
+
+# create functions to measure nov % prevalence below LOQ 
+nov_pos_LOQ <- function (x) {
+  x  %>%
+    filter(positive == TRUE) %>%
     group_by(detected < 100 & detected > 0) %>%
+    summarise((n()/ nrow(.))*100)
+}
+
+# create functions to measure nov % prevalence below LOQ
+nov_pos_LOQ_LOD <- function (x) {
+    x  %>%
+    filter(positive == TRUE) %>%
+    group_by(detected < 100 & detected > 20) %>%
     summarise((n()/ nrow(.))*100)
 }
 
@@ -43,18 +73,20 @@ nov_pos_LOD <- function (x) {
 
 # function to create dataframe of sav prevalence results
 sav_prevalence <- function(x) {
-  dplyr::bind_cols(check_pos(x), sav_pos_LOQ(x), sav_pos_LOD(x)) %>%
+  dplyr::bind_cols(check_pos(x), sav_pos_LOQ(x),sav_pos_LOD(x), sav_censor(x)) %>%
     janitor::clean_names() %>%
-    dplyr::rename(prevalence=n_nrow_100, less.loq = n_nrow_1001, less.lod =n_nrow_1002) %>%
-    dplyr::select(positive, prevalence, less.loq, less.lod)
+    dplyr::rename(prevalence=n_nrow_100, less.loq = n_nrow_1001,
+                  less.lod =n_nrow_1002, censored= n_nrow_1003) %>%
+    dplyr::select(positive, prevalence, less.loq, less.lod, censored)
 }
 
 # function to create dataframe of nov prevalence results
 nov_prevalence <- function(x) {
-  dplyr::bind_cols(check_pos(x), nov_pos_LOQ(x), nov_pos_LOD(x)) %>%
+  dplyr::bind_cols(check_pos(x), nov_pos_LOQ(x), nov_pos_LOQ_LOD(x),nov_pos_LOD(x),nov_censor(x)) %>%
     janitor::clean_names() %>%
-    dplyr::rename(prevalence=n_nrow_100, less.loq = n_nrow_1001, less.lod =n_nrow_1002) %>%
-    dplyr::select(positive, prevalence, less.loq, less.lod)
+    dplyr::rename(prevalence=n_nrow_100, less.loq = n_nrow_1001,loq.lod =n_nrow_1002,
+                  less.lod =n_nrow_1003, censored=n_nrow_1004) %>%
+    dplyr::select(positive, prevalence, less.loq,loq.lod, less.lod,censored)
 }
 
 # GGsurv plot with table indicating level of censoring
@@ -139,33 +171,7 @@ LN_fits <- function(list) {
              meanlog= c(list[[1]][[1]][[1]]))
 }
 
-# calculate ros
-ros_month <-  function(x){
-  
-  df <- x
-  # cannot calculate ros if all values are censored, so remove months where all values are censored
-  #  some data frames are empty as there were no oysters sampled for that specific on that day 
-  
-  if(  ((length(which(df[['status']] == FALSE)))/(length(df[['status']]))) > 0.01 ) { 
-  
-    # apply ROS to each monthly subset
-    output <- NADA::cenros(df[['right']], df[['status']]) %>% as_tibble()
-  
-  } else if ( (length(df[['status']] == TRUE)) == (length(df[['status']])) ) { 
-      output <- data.frame(obs = c(df[['right']]),
-                           censored =c(df[['status']]),
-                           pp = c(rep_len(NA, length.out=  length(df[['status']]))),
-                           modeled = c(rep_len(NA, length.out= length(df[['status']]))))
-      
-    } else { ( ((length(which(df[['status']] == TRUE)))/(length(df[['status']]))) > 0.99 ) 
-      output <- data.frame(obs = c(df[['right']]),
-                           censored =c(df[['status']]),
-                           pp = c(rep_len(NA, length.out= length(df[['status']]))),
-                           modeled = c(rep_len(NA, length.out= length(df[['status']]))))
-    
-    }
-    return(output)
-  }
+
 
 # Using results of ROS to calculate the geometric mean, median and maximum for production area
 descp_stats <- function(x) {
@@ -192,16 +198,17 @@ descp_stats <- function(x) {
             )
           }
   return(output)
-  }
+}
 
+# plot prevalence including mean line chart and maximum levels 
 plot_prevalence  <- function(df, ylim.prim, ylim.sec, b, a){ 
   ggplot() +
     geom_bar(data= df,  aes(x = date, y = freq, fill = variable), stat = "identity",
              width = 20, position = position_dodge(preserve = "single")) +
     geom_line(data= df, linetype="dashed",
-              size = 1.5, aes(x = date, y = a+maximum*b,colour=variable),
+              size = 1.5, aes(x = date, y = a+sd*b,colour=variable),
               alpha=0.7) +
-    geom_line(data= df, size = 1.5,aes(x = date, y = a+geom_mean*b,colour=variable),
+    geom_line(data= df, size = 1.5,aes(x = date, y = a+ median*b,colour=variable),
               alpha=0.7) +
     scale_color_nejm()  + 
     scale_fill_grey(start = 0.2, end = 0.6)+
@@ -210,14 +217,15 @@ plot_prevalence  <- function(df, ylim.prim, ylim.sec, b, a){
     theme(axis.text.x = element_text(angle = 45),legend.position="bottom")  
 }
 
+# plot prevalence including mean line chart and maximum levels, includes facet for virus
 plot_prevalence_facet  <- function(df, ylim.prim, ylim.sec, b, a){ 
   ggplot() +
     geom_bar(data= df,  aes(x = date, y = freq, fill = variable), stat = "identity",
              width = 20, position = position_dodge(preserve = "single")) +
     geom_line(data= df, linetype="dashed",
-              size = 1.5, aes(x = date, y = a+maximum*b,colour=variable),
+              size = 1.5, aes(x = date, y = a+sd*b,colour=variable),
               alpha=0.7) +
-    geom_line(data= df, size = 1.5,aes(x = date, y = a+geom_mean*b,colour=variable),
+    geom_line(data= df, size = 1.5,aes(x = date, y = a+median*b,colour=variable),
               alpha=0.7) +
     scale_color_nejm()  + 
     scale_fill_grey(start = 0.2, end = 0.6)+
@@ -231,6 +239,12 @@ plot_prevalence_facet  <- function(df, ylim.prim, ylim.sec, b, a){
 nada_ros <-  function(x)
 {
   cenros( x$right, cen = x$status)
+}
+
+# function to apply MLE lnorm  fit
+nada_mle <-  function(x)
+{
+  with(x,cenmle(x$right, cen = x$status,  conf.int=0.95,dist="lognormal"))
 }
 
 #  create function to create nada datasets
@@ -250,3 +264,85 @@ ROS_comb_results <- function(virus1, virus2, virus3)
                      GII = c(geometric.mean(virus3$modeled), median(virus3$modeled),mean(virus3$modeled), sd(virus3$modeled), max(virus3$modeled)))
   return(df)
 }
+
+# Using results of MLE  to calculate the mean, median and maximum, sd and quantiles for all products
+mle_results <- function(list) 
+{
+  mean = lapply(list, mean, na.rm = T)
+  median = lapply(list, median, na.rm = T)
+  sd = lapply(list, sd, na.rm = T)
+  quantile = lapply(list, quantile, na.rm = T)
+  return(list(mean, median, sd, quantile))
+}
+
+#  add mle results to csv or excel file
+mle_to_xls <- function(list, filename) {
+for (i in c(1:4)){
+  write.xlsx(list[i], file=paste0(filename), sheetName=paste(i), append=T)
+    }
+}
+
+# calculate mle for monthly data
+mle_month <-  function(df){
+
+  if( ((length(which(df$status == FALSE)))/(length(df$status))) > 0.03 ) { 
+    
+    # apply cenle lnorm  to each monthly subset
+    output1 <- with(df,cenmle(df$right, cen = df$status,dist="lognormal",conf.int=0.95)) 
+    output <- data.frame(
+      n = c(output1@n), 
+      n.cen = c(output1@n.cen), 
+      median= c(median(output1)), 
+      mean= c(mean(output1)), 
+      sd= c(sd(output1)))
+    
+  } else if (df$right == 163)  { 
+    output <- data.frame(
+      n = c(length(df$status)),
+      n.cen = c(length(df$status)),
+      median =c(81.5),
+      mean =c(81.5),
+      sd =c(NA)
+    )
+    
+  }  else { 
+    output <- data.frame(
+      n = c(length(df$status)),
+      n.cen = c(length(df$status)),
+      median =c(50),
+      mean =c(50),
+      sd =c(NA))
+    
+    }
+    return(output)
+  }
+
+# calculate ros
+ros_month <-  function(x){
+  
+  df <- x
+  # cannot calculate ros if all values are censored, so remove months where all values are censored
+  #  some data frames are empty as there were no oysters sampled for that specific on that day 
+  
+  if(  ((length(which(df[['status']] == FALSE)))/(length(df[['status']]))) > 0.01 ) { 
+    
+    # apply ROS to each monthly subset
+    output <- NADA::cenros(df[['right']], df[['status']]) %>% as_tibble()
+    
+  } else if ( (length(df[['status']] == TRUE)) == (length(df[['status']])) ) { 
+    output <- data.frame(obs = c(df[['right']]),
+                         censored =c(df[['status']]),
+                         pp = c(rep_len(NA, length.out=  length(df[['status']]))),
+                         modeled = c(rep_len(NA, length.out= length(df[['status']]))))
+    
+  } else { ( ((length(which(df[['status']] == TRUE)))/(length(df[['status']]))) > 0.99 ) 
+    output <- data.frame(obs = c(df[['right']]),
+                         censored =c(df[['status']]),
+                         pp = c(rep_len(NA, length.out= length(df[['status']]))),
+                         modeled = c(rep_len(NA, length.out= length(df[['status']]))))
+    
+  }
+  return(output)
+}
+
+    

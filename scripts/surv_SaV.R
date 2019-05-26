@@ -8,7 +8,7 @@ library(purrr) # for mapping iteratively
 library(ggplot2)
 
 # source user defined functions
-source('scripts/functions.R')
+source('scripts/custom_functions.R')
 
 #load cleaned dataset
 clean <- read_csv("data/clean.csv") 
@@ -60,7 +60,7 @@ grid::grid.draw(SaV1)
 dev.off()
 
 png("figures/SaV_KM.png")
-p1 <- SaV_KM_p$plo
+p1 <- SaV_KM_p$plot
 p2 <- SaV_KM_p$table
 SaV2 <- arrangeGrob(p1, p2,nrow =2, ncol = 1, heights=c(3/4, 1/4))
 grid::grid.draw(SaV2)

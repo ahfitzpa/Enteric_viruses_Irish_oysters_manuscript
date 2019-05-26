@@ -21,7 +21,6 @@ list2env(split(clean, clean$variable), envir = .GlobalEnv)
 # split each virus by treatment group aka, production area or end product
 setNames(split(SaV, SaV$treatment), paste0("SaV", unique(SaV$treatment))) %>% 
               list2env( globalenv())
-
 SaV_prev <-  list(SaV, SaV0, SaV1) %>% 
              lapply(sav_prevalence) %>%
              dplyr::bind_rows(.id = "treatment") 

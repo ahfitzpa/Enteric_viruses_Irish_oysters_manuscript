@@ -1,0 +1,16 @@
+                        Value Std. Error      z         p
+(Intercept)            3.4986     0.1317 26.558 2.08e-155
+clean$variableNoV_GII  0.0977     0.1532  0.638  5.24e-01
+clean$variableSaV     -0.3876     0.1746 -2.219  2.65e-02
+Log(scale)             0.5729     0.0495 11.574  5.58e-31
+
+Scale = 1.77 
+
+Log Normal distribution
+Loglik(model)= -2633.7   Loglik(intercept only)= -2638 
+Loglik-r:  0.08239886 
+
+Chisq= 8.75 on 2 degrees of freedom, p= 0.013 
+Number of Newton-Raphson Iterations: 4 
+n = 1284 
+

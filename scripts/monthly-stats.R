@@ -13,7 +13,10 @@ source('scripts/custom_functions.R')
 
 ############################################################################################################
 #load cleaned dataset
-clean <- read_csv("data/clean.csv") 
+clean <- read_csv("data/clean.csv") %>% 
+  mutate(status = as.logical(as.numeric(status))) %>% 
+  mutate(variable= as.factor(variable))  %>% 
+  mutate(treatment = ifelse(treatment  == 0, 'PA', 'EP'))
 
 # no groups available for ROS so must split variables by variable
 list2env(split(clean, clean$variable), envir = .GlobalEnv)
@@ -34,30 +37,44 @@ monthly_prev <- clean %>%
 
 # apply function to ros_month to make dataframe containing modeled data for each month
 library(NADA)
-monthly <- clean %>% 
-  mutate(date = zoo::as.yearmon(date)) %>%  
-  mutate(variable = as.factor(variable)) %>%
-  mutate(treatment = as.factor(treatment)) %>%
-  split(list( .$variable, .$treatment, .$date)) %>%
-  lapply( ., ros_month) %>%
-  lapply( ., descp_stats) %>%
-  dplyr::bind_rows( .id = "source") %>%
-  separate(source, into = c("variable", "treatment", "date"), sep = "\\.", remove =T) %>%  
-  mutate(date = zoo::as.yearmon(date))  %>%  
-  ungroup()
+
+  monthly_MLE<- clean %>% 
+    mutate(date = zoo::as.yearmon(date)) %>%  
+    mutate(variable = as.factor(variable)) %>%
+    mutate(treatment = as.factor(treatment)) %>%
+    split(list( .$variable, .$treatment, .$date)) %>%
+    lapply( .,  mle_month) %>%
+    dplyr::bind_rows( .id = "source") %>%
+    separate(source, into = c("variable", "treatment", "date"), sep = "\\.", remove =T) %>%  
+    mutate(date = zoo::as.yearmon(date))  %>%  
+    ungroup()
+  
+  monthly_ROS<- clean %>% 
+    mutate(date = zoo::as.yearmon(date)) %>%  
+    mutate(variable = as.factor(variable)) %>%
+    mutate(treatment = as.factor(treatment)) %>%
+    split(list( .$variable, .$treatment, .$date)) %>%
+    lapply( ., ros_month) %>%
+    lapply( ., descp_stats) %>%
+    dplyr::bind_rows( .id = "source") %>%
+    separate(source, into = c("variable", "treatment", "date"), sep = "\\.", remove =T) %>%  
+    mutate(date = zoo::as.yearmon(date))  %>%  
+    ungroup()
 
   # need to combine monthly prevalence data with monthly descriptive parameters
-  overall_summary <-  full_join (monthly_prev, monthly) %>% mutate(date =as.Date(date))
+  overall_summary <-  full_join (monthly_prev, monthly_MLE) %>% mutate(date =as.Date(date))
   
   # Set the limits of each axis manually:
   ylim.prim <- c(0, 1)   # in this example, prevalence 1- 100 percent
-  ylim.sec <- c(0, 1200)    # in this example, virus gc/g
+  ylim.sec <- c(0, 10000)    # in this example, virus gc/g
   b <- diff(ylim.prim)/diff(ylim.sec)
   a <- b*(ylim.prim[1] - ylim.sec[1])
 
   library(ggsci)
-  pa_summary <- overall_summary %>% filter(treatment == '0') %>% filter(positive == 1)
-  ep_summary <- overall_summary %>% filter(treatment == '1')  %>% filter(positive == 1)
+  pa_summary <- overall_summary %>% filter(treatment == 'PA') %>% filter(positive == 1)
+  ep_summary <- overall_summary %>% filter(treatment == 'EP')  %>% filter(positive == 1)
+  write.xlsx( pa_summary, 'results/pa_mle_monthly.xlsx')
+  write.xlsx( ep_summary, 'results/ep_mle_monthly.xlsx')
   
   library(ggpubr)
   png("figures/pa_prevalence.png") 
@@ -66,8 +83,18 @@ monthly <- clean %>%
   ggpubr::ggarrange(pa_plot1,pa_plot2, widths = 1.8:1.2)
   dev.off()
   
+  png("figures/pa_prevalence_f.png") 
+  pa_plot1 
+  dev.off()
+  
   png("figures/ep_prevalence.png") 
   ep_plot1 <-  plot_prevalence_facet (ep_summary, ylim.prim, ylim.sec, b, a)
   ep_plot2 <- plot_prevalence(ep_summary, ylim.prim, ylim.sec, b, a)
   ggpubr::ggarrange(ep_plot1,ep_plot2, widths = 1.8:1.2)
   dev.off()
+  
+  
+  png("figures/ep_prevalence_f.png") 
+  ep_plot1
+  dev.off()
+  
