@@ -1,5 +1,7 @@
-author: "Amy H Fitzpatrick, Agnieszka Rupnik, Bill Dore, Sinead Keaveney"
-date: "July 3, 2015"
+---
+title: "Sapovirus prevalence in Irish oysters"
+author: "Amy H Fitzpatrick etc"
+date: "date"
 output:
   word_document:
     reference_docx: style.docx
@@ -111,6 +113,12 @@ knitr::include_graphics(img_path)
 ## Summary statistics
 
 ## Comparative statistics
+
+```{r lnormfit, fig.cap='prevalence production area',echo=FALSE}
+img_path <- 'lnorm_ICENReg_sav.png'
+knitr::include_graphics(img_path)
+```
+
 As the data from the overall survey and end product specific survey was highly censored, statistical comparisons will focus on significant differences between the production area samples. 
 
 ```{r savplot, echo=FALSE}
@@ -118,6 +126,8 @@ img_path <- 'figures/SaV_KM.png'
 knitr::include_graphics(img_path)
 ```
 
+review comparative methods here
+https://www.practicalstats.com/resources/NADA-resources/NADAforR_Examples.pdf
 
 # Discussion
 

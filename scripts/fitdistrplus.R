@@ -55,5 +55,4 @@ Sys.setenv("PATH"=sprintf("%s;C:\\Users\\amyfitzpatrick\\Documents\\Packages\\Ti
 fit_summary <- purrr::map(nest_SaV$Fit, ssdtools::ssd_gof) %>% lapply(tbl_format) 
 
 # save shape parameters of log normal distribution
-shape_results <- lapply(nest_SaV$Fit, LN_fits) %>% lapply(tbl_format) %>%
-                  save_kable("tables/ln_shape.pdf")
+shape_results <- lapply(nest_SaV$Fit, LN_fits) %>% lapply(tbl_format) %>% sink(LN_fits.txt)
