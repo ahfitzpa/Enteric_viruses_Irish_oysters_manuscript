@@ -52,7 +52,11 @@ library(webshot) # for kableextra
 # webshot::install_phantomjs()
 Sys.setenv("PATH"=sprintf("%s;C:\\Users\\amyfitzpatrick\\Documents\\Packages\\TinyTeX\\bin\\x86_64-darwin",Sys.getenv("PATH")))
 
-fit_summary <- purrr::map(nest_SaV$Fit, ssdtools::ssd_gof) %>% lapply(tbl_format) 
+sink()
+fit_summary <- purrr::map(nest_SaV$Fit, ssdtools::ssd_gof)
+sink('results/GOFdist.txt')
 
 # save shape parameters of log normal distribution
-shape_results <- lapply(nest_SaV$Fit, LN_fits) %>% lapply(tbl_format) %>% sink(LN_fits.txt)
+sink()
+shape_results <- lapply(nest_SaV$Fit, LN_fits)
+sink('results/LN_fits.txt')
