@@ -115,7 +115,7 @@ knitr::include_graphics(img_path)
 ## Comparative statistics
 
 ```{r lnormfit, fig.cap='prevalence production area',echo=FALSE}
-img_path <- 'lnorm_ICENReg_sav.png'
+img_path <- 'figures/lnorm_ICENReg_sav.png'
 knitr::include_graphics(img_path)
 ```
 
@@ -126,8 +126,8 @@ img_path <- 'figures/SaV_KM.png'
 knitr::include_graphics(img_path)
 ```
 
-review comparative methods here
-https://www.practicalstats.com/resources/NADA-resources/NADAforR_Examples.pdf
+[review comparative methods here](https://www.practicalstats.com/resources/NADA-resources/NADAforR_Examples.pdf)
+
 
 # Discussion
 
