@@ -52,11 +52,17 @@ library(webshot) # for kableextra
 # webshot::install_phantomjs()
 Sys.setenv("PATH"=sprintf("%s;C:\\Users\\amyfitzpatrick\\Documents\\Packages\\TinyTeX\\bin\\x86_64-darwin",Sys.getenv("PATH")))
 
-sink()
 fit_summary <- purrr::map(nest_SaV$Fit, ssdtools::ssd_gof)
-sink('results/GOFdist.txt')
 
+GOFdist_pa <-  as.data.frame(fit_summary[[1]]) 
+GOFdist_ep <- as.data.frame(fit_summary[[2]])  
+capture.output(GOFdist_ep, file= 'results/GOFdist_ep.csv')
+capture.output(GOFdist_pa, file= 'results/GOFdist_pa.csv')
+# both ep and pa demonstrate that gamma has the best fit, though the difference between all fitted distributions is minimal
 # save shape parameters of log normal distribution
-sink()
+
 shape_results <- lapply(nest_SaV$Fit, LN_fits)
-sink('results/LN_fits.txt')
+LN_fits_ep <-  as.data.frame(shape_results[[1]]) 
+LN_fits_pa <-  as.data.frame(shape_results[[2]]) 
+capture.output(LN_fits_pa, file= 'results/LN_fits_pa.csv')
+capture.output(LN_fits_ep, file= 'results/LN_fits_ep.csv')

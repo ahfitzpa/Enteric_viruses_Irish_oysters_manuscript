@@ -171,8 +171,6 @@ LN_fits <- function(list) {
              meanlog= c(list[[1]][[1]][[1]]))
 }
 
-
-
 # Using results of ROS to calculate the geometric mean, median and maximum for production area
 descp_stats <- function(x) {
   df <- x
@@ -201,12 +199,13 @@ descp_stats <- function(x) {
 }
 
 # plot prevalence including mean line chart and maximum levels 
+library(directlabels)
 plot_prevalence  <- function(df, ylim.prim, ylim.sec, b, a){ 
   ggplot() +
     geom_bar(data= df,  aes(x = date, y = freq, fill = variable), stat = "identity",
-             width = 20, position = position_dodge(preserve = "single")) +
+              position = position_dodge(width = 20,preserve = "total")) +
     geom_line(data= df, linetype="dashed",
-              size = 1.5, aes(x = date, y = a+sd*b,colour=variable),
+              size = 1.5, aes(x = date, y = a+max*b,colour=variable),
               alpha=0.7) +
     geom_line(data= df, size = 1.5,aes(x = date, y = a+ median*b,colour=variable),
               alpha=0.7) +
@@ -221,9 +220,9 @@ plot_prevalence  <- function(df, ylim.prim, ylim.sec, b, a){
 plot_prevalence_facet  <- function(df, ylim.prim, ylim.sec, b, a){ 
   ggplot() +
     geom_bar(data= df,  aes(x = date, y = freq, fill = variable), stat = "identity",
-             width = 20, position = position_dodge(preserve = "single")) +
+     position = position_dodge(width = 20,preserve = "total"))  +
     geom_line(data= df, linetype="dashed",
-              size = 1.5, aes(x = date, y = a+sd*b,colour=variable),
+              size = 1.5, aes(x = date, y = a+max*b,colour=variable),
               alpha=0.7) +
     geom_line(data= df, size = 1.5,aes(x = date, y = a+median*b,colour=variable),
               alpha=0.7) +
@@ -241,10 +240,10 @@ nada_ros <-  function(x)
   cenros( x$right, cen = x$status)
 }
 
-# function to apply MLE lnorm  fit
+# function to apply MLE gamma  fit
 nada_mle <-  function(x)
 {
-  with(x,cenmle(x$right, cen = x$status,  conf.int=0.95,dist="lognormal"))
+  with(x,cenmle(x$right, cen = x$status,  conf.int=0.95,dist='weibull'))
 }
 
 #  create function to create nada datasets
@@ -285,16 +284,17 @@ for (i in c(1:4)){
 # calculate mle for monthly data
 mle_month <-  function(df){
 
-  if( ((length(which(df$status == FALSE)))/(length(df$status))) > 0.03 ) { 
+  if( ((length(which(df$status == FALSE)))/(length(df$status))) > 0.35 ) { 
     
-    # apply cenle lnorm  to each monthly subset
-    output1 <- with(df,cenmle(df$right, cen = df$status,dist="lognormal",conf.int=0.95)) 
+    # apply cenle gamma  to each monthly subset
+    output1 <- with(df,cenmle(df$right, cen = df$status,dist='weibull',conf.int=0.95)) 
     output <- data.frame(
       n = c(output1@n), 
       n.cen = c(output1@n.cen), 
       median= c(median(output1)), 
       mean= c(mean(output1)), 
-      sd= c(sd(output1)))
+      sd= c(sd(output1)), 
+      max = c(max(output1@y)))
     
   } else if (df$right == 163)  { 
     output <- data.frame(
@@ -302,7 +302,8 @@ mle_month <-  function(df){
       n.cen = c(length(df$status)),
       median =c(81.5),
       mean =c(81.5),
-      sd =c(NA)
+      sd =c(NA),
+      max = c(max(df$right))
     )
     
   }  else { 
@@ -311,7 +312,9 @@ mle_month <-  function(df){
       n.cen = c(length(df$status)),
       median =c(50),
       mean =c(50),
-      sd =c(NA))
+      sd =c(NA),
+      max = c(max(df$right))
+      )
     
     }
     return(output)

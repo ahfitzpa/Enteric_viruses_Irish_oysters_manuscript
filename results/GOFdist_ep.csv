@@ -1,0 +1,6 @@
+           dist      aic      bic  delta weight
+lnorm     lnorm 757.3303 763.9068  6.627  0.028
+llog       llog 761.3619 767.9384 10.659  0.004
+lgumbel lgumbel 762.6921 769.2686 11.989  0.002
+gamma     gamma 750.7033 757.2798  0.000  0.782
+weibull weibull 753.5993 760.1758  2.896  0.184

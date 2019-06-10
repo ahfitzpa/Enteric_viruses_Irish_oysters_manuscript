@@ -33,13 +33,13 @@ library(NADA)
 library(rlist)
 SaV_list <-  setNames(split(SaV, SaV$treatment), paste0("SaV", unique(SaV$treatment))) %>% 
              rlist::list.append(SaV) %>% 
-              set_names( c('SaV_pa', 'SaV_ep','SaV_t'))
+              set_names( c('SaV_ep', 'SaV_pa','SaV_t'))
 NoV_GI_list <- setNames(split(NoV_GI, NoV_GI$treatment), paste0("NoV_GI", unique(NoV_GI$treatment))) %>% 
                 rlist::list.append(NoV_GI) %>% 
-                set_names( c('NoV_GI_pa', 'NoV_GI_ep','NoV_GI_t'))
+                set_names( c('NoV_GI_ep', 'NoV_GI_pa','NoV_GI_t'))
 NoV_GII_list <- setNames(split(NoV_GII, NoV_GII$treatment), paste0("NoV_GII", unique(NoV_GII$treatment))) %>% 
                 rlist::list.append(NoV_GII) %>% 
-                set_names( c('NoV_GII_pa', 'NoV_GII_ep','NoV_GII_t'))
+                set_names( c('NoV_GII_ep', 'NoV_GII_pa','NoV_GII_t'))
 
 #  apply MLE lognormal for each virus group and parametric test between variables in treatment groups
 SaV_MLE <- SaV_list %>% lapply(nada_mle)
@@ -52,9 +52,13 @@ t_MLE <- with(clean,cenmle(clean$right, clean$status, clean$variable, conf.int=0
 SaV_mle_results <- mle_results(SaV_MLE)  %>% lapply(as.data.frame)
 GI_mle_results <- mle_results(GI_MLE) %>% lapply(as.data.frame)
 GII_mle_results <- mle_results(GII_MLE) %>% lapply(as.data.frame)
+
+# save results of comparison between NoV GI, GII and SaV at production area
 sink("results/pa_mle.txt")
-print(summary(PA_MLE))
+print(PA_MLE)
 sink()
+
+# save results of comparison between NoV GI, GII and SaV combined production and EP
 sink("results/total_mle.txt")
 print(summary(t_MLE))
 sink()
@@ -64,11 +68,6 @@ mle_to_xls(SaV_mle_results,"results/sav_mle.xlsx")
 mle_to_xls(GI_mle_results,"results/NoV_GI_mle.xlsx")
 mle_to_xls(GII_mle_results,"results/NoV_GII_mle.xlsx")
 
-# Add mle parametric group results to csv files
-write.table(pa_mle_results, file =  "results/pa_mle.txt")
-capture.output(pa_mle_results, "results/pa_mle.txt")
-dput(t_mle_results, "results/total_mle.txt", control="all")
-
 ############################################################################################################
 # ROS robust regression order statistics 
 
@@ -77,7 +76,7 @@ SaV_nada <-  SaV_list %>%  lapply(nada_cen)
 GI_nada <- NoV_GI_list %>% lapply(nada_cen)
 GII_nada <-  NoV_GII_list %>% lapply(nada_cen)
 
-#  apply robust regression on order statistics for each virus
+#  apply robust regression on order stati9stics for each virus
 SaV_ROS <- SaV_list %>% lapply(nada_ros)
 GI_ROS <- NoV_GI_list %>% lapply(nada_ros)
 GII_ROS <-  NoV_GII_list %>% lapply(nada_ros)
