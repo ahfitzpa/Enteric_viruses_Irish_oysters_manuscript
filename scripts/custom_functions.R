@@ -205,9 +205,9 @@ plot_prevalence  <- function(df, ylim.prim, ylim.sec, b, a){
     geom_bar(data= df,  aes(x = date, y = freq, fill = variable), stat = "identity",
               position = position_dodge(width = 20,preserve = "total")) +
     geom_line(data= df, linetype="dashed",
-              size = 1.5, aes(x = date, y = a+max*b,colour=variable),
+              size = 1.5, aes(x = date, y = a+UCL*b,colour=variable),
               alpha=0.7) +
-    geom_line(data= df, size = 1.5,aes(x = date, y = a+ median*b,colour=variable),
+    geom_line(data= df, size = 1.5,aes(x = date, y = a+ LCL*b,colour=variable),
               alpha=0.7) +
     scale_color_nejm()  + 
     scale_fill_grey(start = 0.2, end = 0.6)+
@@ -222,9 +222,9 @@ plot_prevalence_facet  <- function(df, ylim.prim, ylim.sec, b, a){
     geom_bar(data= df,  aes(x = date, y = freq, fill = variable), stat = "identity",
      position = position_dodge(width = 20,preserve = "total"))  +
     geom_line(data= df, linetype="dashed",
-              size = 1.5, aes(x = date, y = a+max*b,colour=variable),
+              size = 1.5, aes(x = date, y = a+UCL*b,colour=variable),
               alpha=0.7) +
-    geom_line(data= df, size = 1.5,aes(x = date, y = a+median*b,colour=variable),
+    geom_line(data= df, size = 1.5,aes(x = date, y = a+LCL*b,colour=variable),
               alpha=0.7) +
     scale_color_nejm()  + 
     scale_fill_grey(start = 0.2, end = 0.6)+
@@ -274,9 +274,44 @@ mle_results <- function(list)
   return(list(mean, median, sd, quantile))
 }
 
+library(EnvStats)
+# function to apply MLE gamma fit for sav using EnvStats
+sav_envstats_mle <-  function(df)
+{
+  
+  with(df,
+       EnvStats::egammaCensored(right, status, 
+                                censoring.side = "left",
+                                method = "mle",
+                                ci =TRUE))
+  
+}
+
+# function to apply MLE lnorm fit for NoV using EnvStats
+nov_envstats_mle <-  function(df)
+{
+  
+  with(df,
+       EnvStats::elnormCensored(right, status, 
+                                censoring.side = "left",
+                                method = "mle",
+                                ci =TRUE))
+  
+}
+
+# Using results of MLE to output the LCL and UCL for mean
+mle_results_envstats <- function(listestimateCensored) {
+  output <- list()
+  
+  for(i in seq_along(listestimateCensored)){ 
+    output[i] <- as.data.frame(listestimateCensored[[i]][[12]][[3]])
+  }
+  output
+}
+
 #  add mle results to csv or excel file
 mle_to_xls <- function(list, filename) {
-for (i in c(1:4)){
+for (i in c(1:3)){
   write.xlsx(list[i], file=paste0(filename), sheetName=paste(i), append=T)
     }
 }
@@ -319,6 +354,43 @@ mle_month <-  function(df){
     }
     return(output)
   }
+
+# calculate mle for monthly data
+mle_month_envstats <-  function(df){
+  
+  #  is SaV variable must be gamma distribution
+  if (df$variable == 'SaV'){ 
+    # must be at least two non censored values
+    if( ((length(which(df$status == FALSE)))/(length(df$status))) > 0.15 ) { 
+      
+      # apply cenle gamma  to each monthly subset
+      output1 <- with(df,
+                      EnvStats::egammaCensored(right, status, 
+                                               censoring.side = "left",
+                                               method = "mle",
+                                               ci =TRUE)) 
+      output <-   data.frame(mean = c('LCL', 'UCL'), value =c (output1[[12]][[3]][[1]], output1[[12]][[3]][[2]]))
+      
+      # if they are all censored SaV just take LOQ
+    } else {
+      output <-data_frame(mean = c('LCL', 'UCL'), value= c(0, 163))
+    }
+    
+  } else if(   ((length(which(df$status == FALSE)))/(length(df$status))) > 0.15 ){
+    output1 <- with(df,
+                    EnvStats::elnormCensored(right, status, 
+                                             censoring.side = "left",
+                                             method = "mle",
+                                             ci =TRUE))
+    output2 <- output1[[12]][[3]] %>% exp()
+    
+    output <- data.frame(mean = c('LCL', 'UCL'), value = c (output2[[1]], output2[[2]]))
+  } else {
+    
+    output <- data_frame(mean = c('LCL', 'UCL'),value= c(0, 100))
+  }
+  return(output)
+}
 
 # calculate ros
 ros_month <-  function(x){

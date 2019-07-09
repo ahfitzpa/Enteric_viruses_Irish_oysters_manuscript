@@ -40,27 +40,31 @@ monthly_prev <- clean %>%
 # sink()
 
 # now load updated monthly prevalence file
+library(xlsx)
 monthly_prev <- read.xlsx('results/monthly_prev.xlsx', sheetIndex = 1, stringsAsFactor = F) %>% 
   mutate(date = zoo::as.yearmon(date)) 
                 
 
-# check geometric mean, mean,median every month
-# need to work with NADA modelled dataset
+# check LCL and UCL for mean every month
+# need to work with EvnStats modelled dataset
 # recreate monthly but group by date and variable =virus and treatment
 
 # apply function to ros_month to make dataframe containing modeled data for each month
-library(NADA)
+library(EnvStats)
 
 # use MLE approach 
+library(reshape2)
   monthly_MLE<- clean %>% 
     split(list( .$variable, .$treatment, .$date)) %>%
-    lapply( .,  mle_month) %>%
+    lapply( ., mle_month_envstats) %>%
     dplyr::bind_rows( .id = "source") %>%
+    dcast(source ~ mean, value.var = 'value') %>% 
     separate(source, into = c( "variable", "treatment","date"), sep = "\\.", remove =T) %>%  
     ungroup() %>%  
     mutate(date = zoo::as.yearmon(date)) %>% 
     mutate(treatment = as.factor(treatment)) %>% 
     mutate(variable= as.factor(variable))  
+ 
 
   # need to combine monthly prevalence data with monthly descriptive parameters
   overall_summary <-  inner_join(monthly_prev, monthly_MLE, by = c("date", "variable", "treatment"),

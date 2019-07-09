@@ -1,0 +1,111 @@
+$SaV_ep
+
+Results of Distribution Parameter Estimation
+Based on Type I Censored Data
+--------------------------------------------
+
+Assumed Distribution:            Gamma
+
+Censoring Side:                  left
+
+Censoring Level(s):              163 
+
+Estimated Parameter(s):          shape =   0.09748065
+                                 scale = 403.84808473
+
+Estimation Method:               MLE
+
+Data:                            right
+
+Censoring Variable:              status
+
+Sample Size:                     230
+
+Percent Censored:                93.04348%
+
+Confidence Interval for:         mean
+
+Confidence Interval Method:      Profile Likelihood
+
+Confidence Interval Type:        two-sided
+
+Confidence Level:                95%
+
+Confidence Interval:             LCL = 23.67263
+                                 UCL = 61.96894
+
+
+$SaV_pa
+
+Results of Distribution Parameter Estimation
+Based on Type I Censored Data
+--------------------------------------------
+
+Assumed Distribution:            Gamma
+
+Censoring Side:                  left
+
+Censoring Level(s):              163 
+
+Estimated Parameter(s):          shape =   0.2218744
+                                 scale = 548.0316232
+
+Estimation Method:               MLE
+
+Data:                            right
+
+Censoring Variable:              status
+
+Sample Size:                     198
+
+Percent Censored:                79.79798%
+
+Confidence Interval for:         mean
+
+Confidence Interval Method:      Profile Likelihood
+
+Confidence Interval Type:        two-sided
+
+Confidence Level:                95%
+
+Confidence Interval:             LCL =  89.13612
+                                 UCL = 166.43979
+
+
+$SaV_t
+
+Results of Distribution Parameter Estimation
+Based on Type I Censored Data
+--------------------------------------------
+
+Assumed Distribution:            Gamma
+
+Censoring Side:                  left
+
+Censoring Level(s):              163 
+
+Estimated Parameter(s):          shape =   0.146662
+                                 scale = 528.569455
+
+Estimation Method:               MLE
+
+Data:                            right
+
+Censoring Variable:              status
+
+Sample Size:                     428
+
+Percent Censored:                86.91589%
+
+Confidence Interval for:         mean
+
+Confidence Interval Method:      Profile Likelihood
+
+Confidence Interval Type:        two-sided
+
+Confidence Level:                95%
+
+Confidence Interval:             LCL =  59.45809
+                                 UCL = 100.67116
+
+
