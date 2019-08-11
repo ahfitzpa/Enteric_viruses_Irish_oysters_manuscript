@@ -20,8 +20,8 @@ clean <- read_csv("data/clean.csv")
 SaV <- clean %>% 
   filter(variable == "SaV")%>%
   #  select(left, right, treatment) %>% 
-  mutate(left = case_when(grepl(0, left) ~1,
-                       TRUE ~ left))%>% 
+  mutate(left = case_when(grepl(0, left) ~2,
+                       TRUE ~ right))%>% 
   mutate_at(.funs = list(log10), .vars = vars(left:right)) %>% 
   as.data.frame()
 
