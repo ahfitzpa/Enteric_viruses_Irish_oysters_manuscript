@@ -16,9 +16,9 @@ clean <- read_csv("data/clean.csv")
 # no groups available for ROS so must split variables by variabel
 list2env(split(clean, clean$variable), envir = .GlobalEnv)
 
-# try to rerite script iteriatively using tidyverse piping and purrr
 # TRUE= left censored
 # FALSE = event or detected value
+ic_par(cbind(left, right)~product_type,data = SaV, model = "po", dist = "gamma")
 SaV_intva <- with(SaV, Surv(left,right,type="interval2"))
 fit<-interval::icfit(SaV_intva  ~ treatment,data=SaV, conf.int=T )
 
@@ -56,15 +56,15 @@ stargazer(results, summary=TRUE, rownames=FALSE,
 #  Can fit a proportional hazards, proportional odds or accelerated failure time model
 # ran an accelerated failure time model
 test_lnorm_sav <- summary(ic_par(SaV_intva ~ treatment, data=SaV, model = "aft", dist = "lnorm"))
-test_llog_sav <- summary(ic_par(SaV_intva ~ treatment, data=SaV, model = "aft", dist = "loglogistic"))
+test_gamma_sav <- summary(ic_par(SaV_intva ~ treatment, data=SaV, model = "aft", dist = "gamma"))
 test_exp_sav <- summary(ic_par(SaV_intva ~ treatment, data=SaV, model = "aft", dist = "exponential"))
 test_weibull_sav <- summary(ic_par(SaV_intva ~ treatment, data=SaV, model = "aft", dist = "weibull"))
 
 #  make data frame with estimate, std error, z stat and p value
 #  evaluating differences beteen end product and production area samples 
 library(stargazer) #  to save tables to txt files
-stargazer(test_llog_sav$summaryParameters, summary=F, rownames=FALSE, 
-          title="SaV icenreg llog pa vs ep", digits=2, out="tables/icens_sav_llog.txt")
+stargazer(test_gamma_sav$summaryParameters, summary=F, rownames=FALSE, 
+          title="SaV icenreg gamma pa vs ep", digits=2, out="tables/icens_sav_gamma.txt")
 stargazer(test_lnorm_sav$summaryParameters, summary=F, rownames=FALSE,  
           title="SaV icenreg lnorm pa vs ep", digits=2, out="tables/icens_sav_lnorm.txt")
 stargazer(test_exp_sav$summaryParameters, summary=F, rownames=FALSE, 
@@ -76,8 +76,8 @@ newdata<-data.frame(treatment=levels(as.factor(SaV$treatment)))
 rownames(newdata) <- c("Production area", "End Product")
 
 # confidence intervals 
-CI_fifty <- survCIs(test_lnorm_sav, p=0.5, newdata = newdata) #Median estimates
-CI_ninefive <- survCIs(test_lnorm_sav, p=0.95, newdata = newdata) #95th centiles estimates
+CI_fifty <- survCIs(ic_par(SaV_intva ~ treatment, data=SaV, model = "aft", dist = "gamma"), p=0.5,newdata = newdata) #Median estimates
+CI_ninefive <- survCIs(ic_par(SaV_intva ~ treatment, data=SaV, model = "aft", dist = "gamma"), p=0.95, newdata = newdata) #95th centiles estimates
 
 png("figures/lnorm_ICENReg_sav.png") 
 ic_par(SaV_intva ~ treatment, data=SaV, model = "aft", dist = "lnorm") %>%  
@@ -85,9 +85,9 @@ ic_par(SaV_intva ~ treatment, data=SaV, model = "aft", dist = "lnorm") %>%
   abline(h=0.5, col="gold3")
 dev.off()
 
-png("figures/llog_ICENReg_sav.png") 
-ic_par(SaV_intva ~ treatment, data=SaV, model = "aft", dist = "loglogistic") %>%  
-  plot(newdata= newdata, fun = "cdf", main ="SaV Parametric llog aft fit IcenReg") %>%  
+png("figures/gamma_ICENReg_sav.png") 
+ic_par(SaV_intva ~ treatment, data=SaV, model = "aft", dist = "gamma") %>%  
+  plot(newdata= newdata, fun = "cdf", main ="SaV Parametric gamma aft fit IcenReg") %>%  
   abline(h=0.5, col="gold3")
 dev.off()
 

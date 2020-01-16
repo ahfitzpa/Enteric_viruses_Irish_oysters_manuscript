@@ -121,13 +121,13 @@ clean_FoVIRA <- FoVIRA %>%
   # this is based on the logical factors stored in the virus_loq/virus_lod columns
   mutate(NoV_GI_left= ifelse(NoV_GI_loq== TRUE, 0 , NoV_GI_copies)) %>%
   mutate(NoV_GII_left = ifelse(NoV_GII_loq== TRUE, 0, NoV_GII_copies)) %>%
-  mutate(SaV_left = ifelse(SaV_loq== TRUE,  0,SaV_copies))  %>%
+  mutate(SaV_left = ifelse(SaV_loq== TRUE,0,SaV_copies))  %>%
   
   # Make right bound columns
   # A left censored value is one that is known only to be less than some value, so right column is upper limit
   mutate(NoV_GI_right= ifelse(NoV_GI_loq== TRUE, LOQN , NoV_GI_copies)) %>% 
   mutate(NoV_GII_right = ifelse(NoV_GII_loq== TRUE, LOQN,NoV_GII_copies)) %>%
-  mutate(SaV_right = ifelse(SaV_loq== TRUE, LOQS,  SaV_copies)) %>%
+  mutate(SaV_right = ifelse(SaV_loq== TRUE, LOQS, SaV_copies)) %>%
   
   #Add column to indicate if value censored or not
   # All values <=100 are censored
@@ -174,5 +174,5 @@ clean_FoVIRA <- FoVIRA %>%
   ungroup() 
 
           # save this dataset as clean dataset in csv file for use in other scripts, location should be within rproject folder
-          write_csv(clean_FoVIRA, path = "data/clean.csv")
+          write_csv(clean_FoVIRA1, path = "data/clean.csv")
           

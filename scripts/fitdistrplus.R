@@ -39,9 +39,9 @@ lapply(seq_along(nest_SaV),
 
 # apply censored distribution fitting methods
 dists_ep <- ssd_fit_dists(EP, left = "left", right = "right",  
-                          dists = c("lnorm")) 
+                          dists = c("gamma","llog", "lnorm" )) 
 dists_pa <- ssd_fit_dists(PA, left = "left", right = "right",  
-                          dists = c("lnorm"))  
+                          dists = c("gamma","llog", "lnorm"))  
 
 # check the goodness of fit statistics, clear that gamma distribution is best fit
 #  go back and remove other distributions in ssd_fit_dists
@@ -80,15 +80,21 @@ library(webshot) # for kableextra
 # webshot::install_phantomjs()
 Sys.setenv("PATH"=sprintf("%s;C:\\Users\\amyfitzpatrick\\Documents\\Packages\\TinyTeX\\bin\\x86_64-darwin",Sys.getenv("PATH")))
 
-fit_summary <- purrr::map(nest_SaV$Fit, ssdtools::ssd_gof)
+GOFdist_pa <-  as_tibble(gof_pa) 
+GOFdist_ep <- as_tibble(gof_ep)  
+# Add objects to txt files 
+sink('tables/GOFdist_ep.txt')
+print(GOFdist_ep)
+sink()
 
-GOFdist_pa <-  as.data.frame(fit_summary[[1]]) 
-GOFdist_ep <- as.data.frame(fit_summary[[2]])  
-capture.output(GOFdist_ep, file= 'results/GOFdist_ep.csv')
-capture.output(GOFdist_pa, file= 'results/GOFdist_pa.csv')
+sink('tables/GOFdist_pa.txt')
+print(GOFdist_ep)
+sink()
+
 # both ep and pa demonstrate that gamma has the best fit, though the difference between all fitted distributions is minimal
 # save shape parameters of log normal distribution
 
+# need to update code below
 shape_results <- lapply(nest_SaV$Fit, LN_fits)
 LN_fits_ep <-  as.data.frame(shape_results[[1]]) 
 LN_fits_pa <-  as.data.frame(shape_results[[2]]) 

@@ -1,5 +1,19 @@
 ################################################################################################
-# MAXIMUM LIKELIHOOD ESTIMATION LNORM
+# Robust Order Regression statistics using NADA package for SaV
+
+# source user defined functions
+source('scripts/custom_functions.R')
+
+############################################################################################################
+#load cleaned dataset
+clean <- read_csv("data/clean.csv") %>% 
+  mutate(status = as.logical(as.numeric(status))) %>% 
+  mutate(variable= as.factor(variable))  %>% 
+  mutate(treatment = ifelse(treatment  == 0, 'PA', 'EP'))
+
+# no groups available for ROS/MLE so must split variables by variable
+list2env(split(clean, clean$variable), envir = .GlobalEnv)
+list2env(split(clean, clean$treatment), envir = .GlobalEnv)
 
 # create censor groups
 # use right column, as left censor means any value less than stated value
@@ -30,12 +44,12 @@ GI_mle_results <- mle_results(GI_MLE) %>% lapply(as.data.frame)
 GII_mle_results <- mle_results(GII_MLE) %>% lapply(as.data.frame)
 
 # save results of comparison between NoV GI, GII and SaV at production area
-sink("results/pa_mle.txt")
+sink("results/nada_pa_mle.txt")
 print(PA_MLE)
 sink()
 
 # save results of comparison between NoV GI, GII and SaV combined production and EP
-sink("results/total_mle.txt")
+sink("results/nada_total_mle.txt")
 print(summary(t_MLE))
 sink()
 
@@ -69,7 +83,8 @@ names(ros_results) <- c('production area', 'end product', 'total')
 # Create a sheet in that workbook to contain the ROS descp stats
 library(rJava)
 library(xlsx)
-template_wb <- loadWorkbook(file = "results/sav_summary.xlsx")
+template_wb <-createWorkbook(type="xlsx")
+template_wb <- write.xlsx(file = "results/ros_sav_summary.xlsx")
 sheet2 <- createSheet(template_wb, sheetName = "ros_results")
 
 # Add table : add a data frame
@@ -78,4 +93,4 @@ xlsx::addDataFrame(ros_results$`end product`, sheet2, startRow=3, startColumn=7)
 xlsx::addDataFrame(ros_results$total, sheet2, startRow=3, startColumn=13)
 
 # save the workbook to an Excel file
-saveWorkbook(template_wb, 'results/sav_summary.xlsx')
+saveWorkbook(template_wb, 'results/ros_sav_summary.xlsx')

@@ -22,7 +22,7 @@ packages <- c("BiocManager", "boot", 'broom',"citr", "cowplot", "data.table","de
 "fitdistrplus", "formattable", "ggsci", "ggfortify", "ggplot2", 'ggpubr', "icenReg",     
 "icenReg", "Icens", "interval", "interval", "janitor","kableExtra", 
 "KMsurv","lubridate", "magrittr", "NADA","nlme", "pastecs",     
-"psych", "purrr", "ranger", "reshape", "rJava","readxl", 'redoc', "scales", "ssdtools",
+"psych", "purrr", "ranger", "reshape", "rJava","readxl", 'redoc', 'rowr',"scales", "ssdtools",
 "survival", "survminer", "tidyr", "tidyverse", "varhandle", "xlsx",        
 "xlsxjars",  "zoo")
 

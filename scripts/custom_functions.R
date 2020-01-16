@@ -32,8 +32,9 @@ sav_pos_LOQ <- function (x) {
 # create functions to measure sav % prevalence below LOQ and above LOD
 sav_pos_LOQ_LOD <- function (x) {
     x  %>%
+    modify_if(is.character, as.factor) %>%
     filter(positive == TRUE) %>%
-    group_by(detected < 163 & detected > 142) %>%
+    dplyr::group_by(detected < 163 & detected > 143, .drop=FALSE)  %>%    #.drop=FALSE is essential for dealing with cases with zero values
     summarise((n()/ nrow(.))*100)
 }
 
@@ -70,23 +71,24 @@ nov_pos_LOD <- function (x) {
 }
 
 # Make sure to call dplyr library when using rename as rename also exists in reshape package
-
 # function to create dataframe of sav prevalence results
 sav_prevalence <- function(x) {
-  dplyr::bind_cols(check_pos(x), sav_pos_LOQ(x),sav_pos_LOD(x), sav_censor(x)) %>%
+  rowr::cbind.fill(check_pos(x), sav_pos_LOQ(x),sav_pos_LOQ_LOD(x), sav_pos_LOD(x), sav_censor(x)) %>%
     janitor::clean_names() %>%
-    dplyr::rename(prevalence=n_nrow_100, less.loq = n_nrow_1001,
-                  less.lod =n_nrow_1002, censored= n_nrow_1003) %>%
-    dplyr::select(positive, prevalence, less.loq, less.lod, censored)
+    dplyr::rename(prevalence=x_n_nrow_100, less.loq = x_n_nrow_100_2,loq.lod =x_n_nrow_100_3,
+                  less.lod =x_n_nrow_100_4, censored= x_n_nrow_100_5) %>%
+    dplyr::select(positive, prevalence, less.loq,loq.lod, less.lod, censored)%>%
+    dplyr::filter(positive == TRUE)
 }
 
 # function to create dataframe of nov prevalence results
 nov_prevalence <- function(x) {
-  dplyr::bind_cols(check_pos(x), nov_pos_LOQ(x), nov_pos_LOQ_LOD(x),nov_pos_LOD(x),nov_censor(x)) %>%
+    bind_cols(check_pos(x), nov_pos_LOQ(x), nov_pos_LOQ_LOD(x),nov_pos_LOD(x),nov_censor(x)) %>%
     janitor::clean_names() %>%
     dplyr::rename(prevalence=n_nrow_100, less.loq = n_nrow_1001,loq.lod =n_nrow_1002,
                   less.lod =n_nrow_1003, censored=n_nrow_1004) %>%
-    dplyr::select(positive, prevalence, less.loq,loq.lod, less.lod,censored)
+    dplyr::select(positive, prevalence, less.loq,loq.lod, less.lod,censored)%>%
+    dplyr::filter(positive == TRUE)
 }
 
 # GGsurv plot with table indicating level of censoring
@@ -144,7 +146,6 @@ DiffCI=function(cenobj,conf.level=0.95,ngroups=2){
   critical1=(1-conf.level)/2
   critical2=abs(qnorm(critical1))
   width=critical2*ses
-  163
   #need to get the value of the difference to put in the middle!!
   lls=diffs-width
   uls=diffs+width
@@ -200,33 +201,33 @@ descp_stats <- function(x) {
 
 # plot prevalence including mean line chart and maximum levels 
 library(directlabels)
-plot_prevalence  <- function(df, ylim.prim, ylim.sec, b, a){ 
-  ggplot() +
-    geom_bar(data= df,  aes(x = date, y = freq, fill = variable), stat = "identity",
-              position = position_dodge(width = 20,preserve = "total")) +
-    geom_line(data= df, linetype="dashed",
+plot_prevalence  <- function(df, ylim.prim, ylim.sec, b, a,UCL, LCL){ 
+  ggplot2::ggplot() +
+    ggplot2::geom_bar(data= df,  aes(x = date, y = freq, fill = variable), stat = "identity",
+              position = ggplot2::position_dodge(width = 20,preserve = "total")) +
+    ggplot2::geom_line(data= df, linetype="dashed",
               size = 1.5, aes(x = date, y = a+UCL*b,colour=variable),
               alpha=0.7) +
-    geom_line(data= df, size = 1.5,aes(x = date, y = a+ LCL*b,colour=variable),
+    ggplot2::geom_line(data= df, size = 1.5,aes(x = date, y = a+ LCL*b,colour=variable),
               alpha=0.7) +
-    scale_color_nejm()  + 
-    scale_fill_grey(start = 0.2, end = 0.6)+
+    ggsci::scale_color_nejm()  + 
+    ggplot2::scale_fill_grey(start = 0.2, end = 0.6)+
     scale_y_continuous("prevalence", sec.axis = sec_axis(~ (. - a)/b, name = "genome copies/g")) +
     scale_x_date(date_labels = "%m-%y", date_breaks = "1 month" )  +
     theme(axis.text.x = element_text(angle = 45),legend.position="bottom")  
 }
 
 # plot prevalence including mean line chart and maximum levels, includes facet for virus
-plot_prevalence_facet  <- function(df, ylim.prim, ylim.sec, b, a){ 
+plot_prevalence_facet  <- function(df, ylim.prim, ylim.sec, b, a, UCL, LCL){ 
   ggplot() +
-    geom_bar(data= df,  aes(x = date, y = freq, fill = variable), stat = "identity",
+    ggplot2::geom_bar(data= df,  aes(x = date, y = freq, fill = variable), stat = "identity",
      position = position_dodge(width = 20,preserve = "total"))  +
-    geom_line(data= df, linetype="dashed",
+    ggplot2::geom_line(data= df, linetype="dashed",
               size = 1.5, aes(x = date, y = a+UCL*b,colour=variable),
               alpha=0.7) +
-    geom_line(data= df, size = 1.5,aes(x = date, y = a+LCL*b,colour=variable),
+    ggplot2::geom_line(data= df, size = 1.5,aes(x = date, y = a+LCL*b,colour=variable),
               alpha=0.7) +
-    scale_color_nejm()  + 
+    ggsci::scale_color_nejm() + 
     scale_fill_grey(start = 0.2, end = 0.6)+
     scale_y_continuous("prevalence", sec.axis = sec_axis(~ (. - a)/b, name = "genome copies/g")) +
     scale_x_date(date_labels = "%m-%y" )  +
@@ -237,13 +238,36 @@ plot_prevalence_facet  <- function(df, ylim.prim, ylim.sec, b, a){
 # function to apply robust regression on order statistics fit
 nada_ros <-  function(x)
 {
-  cenros( x$right, cen = x$status)
+  cenros( x$right, cen = x$status, forwardT='log', reverseT='exp')
 }
+
+#statistic function to use inside censboot ROS
+mean.ros <- function(GG){
+  V <- GG$right;
+  B <- GG$status;
+  x <- try(mean(ros(V,B)))
+  return(x)} 
+
+censoredbootstrap <- function(GG){
+  try(censboot(GG, mean.ros, R=Nrep))
+}
+
+# Pull together quantile results of mean from boostrapping from ROS data
+quantiles_boot <- function(boot_data)
+{ 
+  data.frame(
+    'Q5'=quantile(boot_data$t,D_LCI,na.rm=TRUE),
+    'Q50'= quantile(boot_data$t,D_MED,na.rm=TRUE),
+    'Q95'= quantile(boot_data$t,D_UCI,na.rm=TRUE),
+    'original'= c(boot_data$t0),
+    'se'=sd(boot_data$t)
+  )
+} 
 
 # function to apply MLE gamma  fit
 nada_mle <-  function(x)
 {
-  with(x,cenmle(x$right, cen = x$status,  conf.int=0.95,dist='weibull'))
+  with(x,cenmle(x$right, cen = x$status,  conf.int=0.95,dist='lognormal'))
 }
 
 #  create function to create nada datasets
@@ -253,15 +277,40 @@ nada_cen <-  function(x)
   
 }
 
+#  create function to create nada datasets
+nada_cenfit <-  function(x)
+{
+  cenfit(obs=x$right, censored=x$status, conf.int=0.95)
+  
+}
+
 # Using results of ROS to calculate the geometric mean, median and maximum for all products
-ROS_comb_results <- function(virus1, virus2, virus3) 
+nada_comb_results <- function(virus1, virus2, virus3) 
 {
   library(psych)
-  df  <-  data.frame(paremeter = c("geometric medan", "median", "mean", "sd","maximum"),
-                     SaV = c(geometric.mean(virus1$modeled), median(virus1$modeled),mean(virus1$modeled), sd(virus1$modeled), max(virus1$modeled)),
-                     GI = c(geometric.mean(virus2$modeled), median(virus2$modeled),mean(virus2$modeled), sd(virus2$modeled), max(virus2$modeled)), 
-                     GII = c(geometric.mean(virus3$modeled), median(virus3$modeled),mean(virus3$modeled), sd(virus3$modeled), max(virus3$modeled)))
+  df  <-  data.frame(paremeter = c( "median", "mean", "sd"),
+                     SaV = c( median(virus1),mean(virus1), sd(virus1)),
+                     GI = c(median(virus2),mean(virus2), sd(virus2)), 
+                     GII = c( median(virus3),mean(virus3), sd(virus3)))
   return(df)
+}
+
+# Using results of ROS to calculate the geometric mean, median and maximum for all products
+nada_comb_results <- function(virus1, virus2, virus3) 
+{
+  library(psych)
+  df  <-  data.frame(paremeter = c( "median", "mean", "sd"),
+                     SaV = c( median(virus1),mean(virus1), sd(virus1)),
+                     GI = c(median(virus2),mean(virus2), sd(virus2)), 
+                     GII = c( median(virus3),mean(virus3), sd(virus3)))
+  return(df)
+}
+
+# Output cenfit object to table format for sinking file to csv or excel
+cenfit_table<- function(cenfit)
+{ 
+  read.table(text = capture.output(print(cenfit)),
+             stringsAsFactors = FALSE,header = TRUE)
 }
 
 # Using results of MLE  to calculate the mean, median and maximum, sd and quantiles for all products
@@ -280,10 +329,10 @@ sav_envstats_mle <-  function(df)
 {
   
   with(df,
-       EnvStats::egammaCensored(right, status, 
+       EnvStats::egammaAltCensored(right, status, 
                                 censoring.side = "left",
                                 method = "mle",
-                                ci =TRUE))
+                                ci =TRUE, ci.method = 'bootstrap', n.bootstraps = 1000))
   
 }
 
@@ -292,21 +341,65 @@ nov_envstats_mle <-  function(df)
 {
   
   with(df,
-       EnvStats::elnormCensored(right, status, 
+       EnvStats::elnormAltCensored(right, status, 
                                 censoring.side = "left",
                                 method = "mle",
-                                ci =TRUE))
+                                ci =TRUE, ci.method = 'bootstrap', n.bootstraps = 1000))
   
 }
 
-# Using results of MLE to output the LCL and UCL for mean
-mle_results_envstats <- function(listestimateCensored) {
-  output <- list()
+# Imputation with Q-Q Regression (rROS) function EnvStats
+# Cannot use under gamma distribution
+# The lower bound imputed limt (lb.impute) sets the minimum assigned value for non-detects.
+# The upper bound imputed limt (ub.impute) sets the maximum assigned value for non-detects. 
+nov_envstats_ros <-  function(df)
+{
   
+  with(df,
+       EnvStats::elnormAltCensored(right, status, 
+                                   censoring.side = "left",
+                                   method = "rROS",
+                                   ci =TRUE,ci.method = 'bootstrap',
+                                   lb.impute = 0,
+                                   ub.impute = 100))
+  
+}
+sav_envstats_ros <-  function(df)
+{
+  
+  with(df,
+       EnvStats::elnormAltCensored(right, status, 
+                                   censoring.side = "left",
+                                   method = "rROS",
+                                   ci =TRUE,ci.method = 'bootstrap',
+                                   lb.impute = 0,
+                                   ub.impute = 163))
+  
+}
+
+# Using results of envstats estimateCensored (MLE, rROS, KM) to output the LCL and UCL for mean
+results_envstats <- function(listestimateCensored) {
+  output <- list()
   for(i in seq_along(listestimateCensored)){ 
-    output[i] <- as.data.frame(listestimateCensored[[i]][[12]][[3]])
+    output[i] <- data.frame(c(listestimateCensored[[i]]$sample.size,
+                             listestimateCensored[[i]]$percent.censored,
+                             listestimateCensored[[i]]$parameters,
+                             listestimateCensored[[i]]$interval$limits), 
+                             stringsAsFactors = FALSE)
   }
   output
+}
+
+# EnvStats KM non parametric method 
+envstats_km <-  function(df)
+{
+  
+  with(df,
+       EnvStats::enparCensored(right, status, 
+                                   censoring.side = "left",
+                                   ci =TRUE,ci.method = 'bootstrap'
+                               ))
+  
 }
 
 #  add mle results to csv or excel file
@@ -420,4 +513,74 @@ ros_month <-  function(x){
   return(output)
 }
 
-    
+# Sav 1/2 substitution method
+sav_sub_half <- function(censored_df)
+{
+  censored_df$Half_conc<-
+    ifelse((censored_df$detected < 163 & censored_df$detected> 143) ==TRUE, 
+           81.5,
+           if_else((censored_df$detected < 143 & censored_df$detected> 0)==TRUE, 
+                   72,
+                   censored_df$detected))
+  return(censored_df)
+}
+
+# NoV 1/2 substitution method
+nov_sub_half <- function(censored_df)
+{
+  censored_df$Half_conc<-
+    ifelse((censored_df$detected < 100 & censored_df$detected> 49) ==TRUE, 
+          50,
+           if_else((censored_df$detected < 50 & censored_df$detected> 0)==TRUE, 
+                   25,
+                   censored_df$detected))
+  return(censored_df)
+}
+
+# Sav random substitution method
+sav_sub_random <- function(censored_df)
+{
+  censored_df$random_conc<-
+    ifelse((censored_df$detected < 163 & censored_df$detected> 143) ==TRUE, 
+           runif(1, 143, 163),
+           if_else((censored_df$detected < 143 & censored_df$detected> 0)==TRUE, 
+                   runif(1, 1, 142),
+                   censored_df$detected))
+  return(censored_df)
+}
+
+# NoV random substitution method
+nov_sub_random <- function(censored_df)
+{
+  censored_df$random_conc<-
+    ifelse((censored_df$detected < 100 & censored_df$detected> 49) ==TRUE, 
+           runif(1, 50, 99),
+           if_else((censored_df$detected < 50 & censored_df$detected> 0)==TRUE, 
+                   runif(1, 1, 49),
+                   censored_df$detected))
+  return(censored_df)
+}
+
+# Sav DL substitution method
+sav_sub_dl <- function(censored_df)
+{
+  censored_df$DL_conc<-
+    ifelse((censored_df$detected < 163 & censored_df$detected> 143) ==TRUE, 
+          163,
+           if_else((censored_df$detected < 143 & censored_df$detected> 0)==TRUE, 
+                  143,
+                   censored_df$detected))
+  return(censored_df)
+}
+
+# NoV DL substitution method
+nov_sub_dl <- function(censored_df)
+{
+  censored_df$DL_conc<-
+    ifelse((censored_df$detected < 100 & censored_df$detected> 49) ==TRUE, 
+           100,
+           if_else((censored_df$detected < 50 & censored_df$detected> 0)==TRUE, 
+                   50 ,
+                   censored_df$detected))
+  return(censored_df)
+}
