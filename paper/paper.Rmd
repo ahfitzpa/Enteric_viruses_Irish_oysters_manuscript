@@ -35,8 +35,10 @@ tab.4_cap <- table_nums(name = "tab_4",
 
 fig_nums <- captioner::captioner(prefix = "Fig.")
 fig.1_cap <-fig_nums(name = "fig_1", caption  = 'Comparison of percentage of positive samples <LOQ or <LOD')
-fig.2_cap <-fig_nums(name = "fig_2", caption  = 'Prevalence of enteric viruses in shellfish from production area' )
-fig.3_cap <-fig_nums(name = "fig_3", caption  = 'Prevalence of enteric viruses in end product shellfish' )
+fig.2_cap <-fig_nums(name = "fig_2", caption  = 'Comparison of estimation methods for censored data')
+fig.3_cap <-fig_nums(name = "fig_3", caption  = 'Comparison of estimation and substitution methods' )
+fig.4_cap <-fig_nums(name = "fig_4", caption  = 'Prevalence of enteric viruses in shellfish, End product comapred to Production area' )
+fig.5_cap <-fig_nums(name = "fig_5", caption  = 'Prevalence of enteric viruses in end product shellfish' )
 ```
 
 ```{r function to refer to tables, include=FALSE, echo = T}
@@ -146,58 +148,70 @@ NoV GI and NoV GII are lognormally distributed, while SaV was not previously ass
 
 ## Censored analysis
 
-### Summary statistics
-Summary statistics were generated for production area samples using an MLE approach from the EnvStats package for SaV, and 
+### Substitution methods
+Various substitution methods from the EnvStats and NADA R packages were applied and compared for the production area samples. Kaplan Meier is a non parametric method, and does not assume a specific distribution to estiamte summary statistics. It is typically recommended for data sets of less than fifty data points,with less than 50\% censoring. Robust regression on order statistics ROS is a semiparametric method, assuming an underlying parametric distribution for the uncensored values. The assumed distribution is either log normal or normal. ROS is recommended for either large data sets with less than 50\% censoring or small datasets of n<50 with less than 80\% censoring. Maximum liklihood estimation is parametric technique and is recommended for large datasets of n greater than 50, with less than 80\% censoring, or small n<50 with less than 50\% censoring. EnvStats could perform MLE, KM and rROS functions, using boostrapping for estimating confidence intervals, while the NADA package could perform KM and ROS. 
+It is clear from Fig.2 that the three estimation methods perfrom simiarly when taking mean, coefficiant of variation (cv), lower and upper confidence limit of the mean, as well as the 10th and 90th quantile of the virus concentration distribution. MLE results in much higher upper confidence limit of the mean, compared to KM and ROS, as well as a slightly higher mean measurement. This is important to take into account if this data is later applied in risk assessment, as an MLE censored approach may result in a higher estimation of risk. 
 
-In order to plot the monthly prevalence of each virus, despite the great number of censored values
-```{r prevalence_pa_code, echo=FALSE}
- # Set the limits of each axis manually:
-  ylim.prim <- c(0, 1)   # in this example, prevalence 1- 100 percent
-  ylim.sec <- c(0, 10300)    # in this example, virus gc/g
-  b <- diff(ylim.prim)/diff(ylim.sec)
-  a <- b*(ylim.prim[1] - ylim.sec[1])
-  UCL <- 150
-  LCL <- 10
-  pa_summary <- readxl::read_xlsx(here('results', 'pa_mle_monthly.xlsx')) %>% 
-               dplyr::mutate(date =as.Date(date))
+```{r compare_substitution,fig.cap=fig.2_cap, echo=FALSE, message= FALSE, warning= FALSE}
+img_path <- here('figures','estimation_box.png')
+knitr::include_graphics(img_path)
 ```
+CHECK DISTRIBUTION USED FOR SAPOVIRUS, GAMMA OR LOGNORMAL IN DIFFERENT PACKAGES
 
+Traditional substituion methods were compared, including subsituting with the detection limit, random substituion using a uniform distribution belo the LOQ and the quantification limit itself. This can be seen in Fig 3 and the results for the descriptive statistics, as well as cv are remarkably similar. Taking this into consideration, the standard half LOQ method was applied for the rest of the analysis, for a) ease of use and b) precedennce in previous publications. 
 
-```{r prevalence_pa,fig.cap=fig.2_cap, echo=FALSE}
-library(ggplot2)
-library(ggsci)
-  pa_plot2 <-  plot_prevalence(pa_summary, ylim.prim, ylim.sec, b, a, UCL, LCL)
-  pa_plot2
+```{r compare_substitution,fig.cap=fig.3_cap, echo=FALSE, message= FALSE, warning= FALSE}
+img_path <- here('figures','all_estimation.png')
+knitr::include_graphics(img_path)
 ```
-
-
-```{r prevalence_ep,fig.cap=fig.3_cap,echo=FALSE}
- # Set the limits of each axis manually:
-  ylim.prim <- c(0, 1)   # in this example, prevalence 1- 100 percent
-  ylim.sec <- c(0, 1300)    # in this example, virus gc/g
-  b <- diff(ylim.prim)/diff(ylim.sec)
-  a <- b*(ylim.prim[1] - ylim.sec[1])
-  UCL <- 150
-  LCL <- 10
-  ep_summary <- readxl::read_xlsx(here('results', 'ep_mle_monthly.xlsx')) %>% 
-               dplyr::mutate(date =as.Date(date))
-  ep_plot2 <-  plot_prevalence(ep_summary, ylim.prim, ylim.sec, b, a, UCL, LCL)
-  ep_plot2
-```
-
 
 ## Summary statistics
 
+```{r prevalence,fig.cap=fig.4_cap, echo=FALSE, message= FALSE, warning= FALSE}
+img_path <- here("figures", "prevalence.png")
+knitr::include_graphics(img_path)
+```
+
+ggplot(df, aes(x = date, y = value)) + 
+  geom_line(aes(color = variable), size = 1) +
+  scale_color_manual(values = c("#00AFBB", "#E7B800")) +
+  theme_minimal()
+
 ## Comparative statistics
+Shapiro-Wilk normality test for wt. Data are not normally distributed viruses
+
+## Virus concentration sig diff Production area vs End Product 
+wilcox.test 
+correlate kendall
+
+## Viral prevalence sig diff Production area vs End Product 
+# >250 gc/g
+# >500 gc/g
+Fisher exact probability test non parametric technique comparing proportions, independent samples
+
+## Virus concentration sig diff Organisations
+Kruskal-Wallis chi-squared is the statistic
+correlate kendall
+
+## Virus concentration sig diff Season
+Kruskal-Wallis chi-squared is the statistic
+correlate kendall
+
+## Virus concentration sig diff Season and Treatment
+Kruskal-Wallis chi-squared is the statistic
+
+## K mode Cluster Analysis 
+PA vs EP
+clustering results
+
+## Factor analysis for mixed data,
+PCA for quantitative data and MCA for qualtiative data. Takes into account both quantitative and qualitative variables
+Gower distance
 
 ```{r lnormfit,fig.cap='prevalence production area',echo=FALSE}
 img_path <- here('figures','llog_ICENReg_sav.png')
 knitr::include_graphics(img_path)
 ```
-
-As the data from the overall survey and end product specific survey was highly censored, statistical comparisons will focus on significant differences between the production area samples. 
-
-[review comparative methods here](https://www.practicalstats.com/resources/NADA-resources/NADAforR_Examples.pdf)
 
 
 # Discussion

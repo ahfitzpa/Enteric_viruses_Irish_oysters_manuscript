@@ -39,15 +39,21 @@
   # Apply robust regression on order statistics fit
   # no groups available for ROS so must split variables by variable
   SaV_ROS <- SaV_list %>% lapply(nada_ros)
-  GI_ROS <- NoV_GI_list %>% lapply(nada_ros) 
-  GII_ROS <- NoV_GII_list %>% lapply(nada_ros) 
+  NoV_GI_ROS <- NoV_GI_list %>% lapply(nada_ros) 
+  NoV_GII_ROS <- NoV_GII_list %>% lapply(nada_ros) 
   
   # Using results of ROS to calculate the geometric mean, median and maximum for all products
-  library(psych)
+  library(tidyr)
   # simplify arguement important to output list of dataframes
-  ros_sum_results <- mapply(nada_comb_results,SaV_ROS, GI_ROS, GII_ROS, SIMPLIFY = F)
-
+  ros_sum_results <- mapply(nada_comb_results_alt, SaV_ROS, NoV_GI_ROS, NoV_GII_ROS, SIMPLIFY = F)%>%
+    map( ~.x %>%
+      t() ) 
+  
   # Only ouput production area, as censor is below 80
+  PA_sum_ROS <-  ros_sum_results %>% 
+    set_names( c('EP', 'PA','T')) %>% 
+    .$PA
+ 
   # Boostrapping required for confidence intervals of the mean. Fuck you Hesel 
   # Data are passed through the robust ROS procedure, and a resulting mean is computed
   #  Enter number of non-censored data required for generating ROS estimates. 
@@ -66,9 +72,9 @@
   
   #*********  Compute quantiles based on confidence interval (CI) ****************
   #    
-  D_LCI  <- 0.5*(100-CI)/100; # quantile for lower confidence limit
+  D_LCI  <-.025; # quantile for lower confidence limit
   D_MED  <- 0.5;              # median 
-  D_UCI  <- 1-D_LCI;          # quantile for upper confidence limit
+  D_UCI  <- 0.975;          # quantile for upper confidence limit
   
   #****************************************************************************************#
   # split PA by variable aka,for ROS bootstrapping of production area only samples
@@ -79,41 +85,64 @@
   # Store results of the quantiles of the bootsrapped mean for each sample in table
   library(reshape2)
   quantile_results <- lapply(boot_results, quantiles_boot)%>% 
-    do.call(rbind,.)%>% 
-    t()
+    do.call(rbind,.)
   
-  # Create a sheet in that workbook to contain the KM descp stats
+  # combine summmary results and quantiles of mean
+  ROS_results <-   do.call(cbind,list( PA_sum_ROS, quantile_results))
+  
+  # Create a sheet in that workbook to contain the ROS descp stats
   library(rJava)
   library(xlsx)
   template_wb <-createWorkbook(type="xlsx")
   template_wb <- write.xlsx(file = "results/ROSpa_NADA_summary.xlsx")
   sheet1 <- createSheet(template_wb, sheetName = "ros_sum")
-  sheet2 <- createSheet(template_wb, sheetName = "ros_mean")
   # Add table : add a data frame
-  xlsx::addDataFrame(ros_sum_results$SaV_pa, sheet1)
-  xlsx::addDataFrame(quantile_results, sheet2)
+  xlsx::addDataFrame(ROS_results, sheet1)
   
   # save the workbook to an Excel file
   saveWorkbook(template_wb, 'results/ROSpa_NADA_summary.xlsx')
   
   #****************************************************************************************#
+  # Apply MLE censor fit, 
+  # Data is flippd internally inside function and output is Surv object
+  SaV_mle<- SaV_list %>% lapply(nada_mle)
+  NoV_GI_mle <- NoV_GI_list %>% lapply(nada_mle) 
+  NoV_GII_mle <- NoV_GII_list %>% lapply(nada_mle) 
+  
+  library(psych)
+  library(reshape2)
+  # simplify arguement important to output list of dataframes
+  # Only ouput production area, as censor is below 80
+  # also output mean value, and lcl and ucl and cv
+  MLE_sum_results <- mapply(nada_comb_mle_alt,SaV_mle,NoV_GI_mle, NoV_GII_mle, SIMPLIFY = F)%>% 
+    lapply(.,t)
+
+  # Create a sheet in that workbook to contain the KM descp stats
+  library(rJava)
+  library(xlsx)
+  template_wb <-createWorkbook(type="xlsx")
+  template_wb <- write.xlsx(file = "results/MLEpa_NADA_summary.xlsx")
+  sheet1 <- createSheet(template_wb, sheetName = "mle_sum")
+  # Add table : add a data frame
+  xlsx::addDataFrame(MLE_sum_results$SaV_pa, sheet1)
+  
+  # save the workbook to an Excel file
+  saveWorkbook(template_wb, 'results/MLEpa_NADA_summary.xlsx')
+  
+  #****************************************************************************************#
   # Apply kaplan meier censor fit, 
   # Data is flippd internally inside function and output is Surv object
   SaV_KM <- SaV_list %>% lapply(nada_cenfit)
-  GI_KM <- NoV_GI_list %>% lapply(nada_cenfit) 
-  GII_KM <- NoV_GII_list %>% lapply(nada_cenfit) 
+  NoV_GI_KM <- NoV_GI_list %>% lapply(nada_cenfit) 
+  NoV_GII_KM <- NoV_GII_list %>% lapply(nada_cenfit) 
   
   library(psych)
   # simplify arguement important to output list of dataframes
   # Only ouput production area, as censor is below 80
   # also output mean value, and lcl and ucl
-  KM_sum_results <- list(SaV_KM$SaV_pa,GI_KM$NoV_GI_pa, GII_KM$NoV_GII_pa) %>% 
-    lapply(.,cenfit_table)%>% 
-    do.call(rbind,.)
-  KM_mean_results <- list(mean(SaV_KM$SaV_pa), mean(GI_KM$NoV_GI_pa), mean(GII_KM$NoV_GII_pa)) 
-  # set names of lists in km listr
-  row.names(KM_sum_results) <- c('SaV', 'GI', 'GII')
-  names(KM_mean_results) <- c('SaV', 'GI', 'GII')
+  KM_sum_results <- mapply(nada_comb_mle_alt,SaV_KM, NoV_GI_KM, NoV_GII_KM, SIMPLIFY = F)%>%
+    map( ~.x %>%
+           t() ) 
   
   # Create a sheet in that workbook to contain the KM descp stats
   library(rJava)
@@ -121,13 +150,11 @@
   template_wb <-createWorkbook(type="xlsx")
   template_wb <- write.xlsx(file = "results/KMpa_NADA_summary.xlsx")
   sheet1 <- createSheet(template_wb, sheetName = "km_sum")
-  sheet2 <- createSheet(template_wb, sheetName = "km_mean")
+
   # Add table : add a data frame
-  xlsx::addDataFrame(KM_sum_results, sheet1)
-  xlsx::addDataFrame(KM_mean_results, sheet2)
+  xlsx::addDataFrame(KM_sum_results$SaV_pa, sheet1)
   
   # save the workbook to an Excel file
   saveWorkbook(template_wb, 'results/KMpa_NADA_summary.xlsx')
   
-
-  
+       

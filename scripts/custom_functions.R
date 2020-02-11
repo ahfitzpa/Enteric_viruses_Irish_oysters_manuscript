@@ -175,27 +175,14 @@ LN_fits <- function(list) {
 # Using results of ROS to calculate the geometric mean, median and maximum for production area
 descp_stats <- function(x) {
   df <- x
- 
-  #could not model ros for all month
- if(  ((length(which(df[['censored']] == FALSE)))/(length(df[['censored']]))) > 0.01 ) { # if all items are censored
-            
-   output <- data.frame(geom_mean =c(psych::geometric.mean(df[['modeled']])),
-                        median = c(median(df[['modeled']])),
-                        mean = c(mean(df[['modeled']])),
-                        sd = c(sd(df[['modeled']])),
-                        maximum = c(max(df[['modeled']]))
+   output <- data.frame(median = c(median(df[['right']])),
+                        mean = c(mean(df[['right']])),
+                        sd = c(sd(df[['right']])), 
+                        maximum = c(max(df[['right']])), 
+                        IQR =c(IQR(df[['right']])), 
+                        q10=c(quantile(df[['right']], .1)),
+                        q90=c(quantile(df[['right']], .9))
    )
-         
-          } else {
-            dummy <- ifelse(df[['obs']] == 143, 81.5, 20) 
-            max_dummy <- max(df[['obs']])
-            output <- data.frame(geom_mean =c(dummy[[1]]),
-                                 median =c(dummy[[1]]),
-                                 mean =c(dummy[[1]]),
-                                 sd =c(NA),
-                                 maximum =c(max_dummy[[1]])
-            )
-          }
   return(output)
 }
 
@@ -204,15 +191,15 @@ library(directlabels)
 plot_prevalence  <- function(df, ylim.prim, ylim.sec, b, a,UCL, LCL){ 
   ggplot2::ggplot() +
     ggplot2::geom_bar(data= df,  aes(x = date, y = freq, fill = variable), stat = "identity",
-              position = ggplot2::position_dodge(width = 20,preserve = "total")) +
+              position = ggplot2::position_dodge(width = 20,preserve = "single")) +
     ggplot2::geom_line(data= df, linetype="dashed",
-              size = 1.5, aes(x = date, y = a+UCL*b,colour=variable),
+              size = 1.5, aes(x = date, y = a+ df$mean *b,colour=variable),
               alpha=0.7) +
-    ggplot2::geom_line(data= df, size = 1.5,aes(x = date, y = a+ LCL*b,colour=variable),
+    ggplot2::geom_line(data= df, size = 1.5,aes(x = date, y = a+ df$maximum*b,colour=variable),
               alpha=0.7) +
     ggsci::scale_color_nejm()  + 
     ggplot2::scale_fill_grey(start = 0.2, end = 0.6)+
-    scale_y_continuous("prevalence", sec.axis = sec_axis(~ (. - a)/b, name = "genome copies/g")) +
+    scale_y_continuous("prevalence", limits =c(0, 1), sec.axis = sec_axis(~ (. - a)/b, name = "genome copies/g")) +
     scale_x_date(date_labels = "%m-%y", date_breaks = "1 month" )  +
     theme(axis.text.x = element_text(angle = 45),legend.position="bottom")  
 }
@@ -221,18 +208,18 @@ plot_prevalence  <- function(df, ylim.prim, ylim.sec, b, a,UCL, LCL){
 plot_prevalence_facet  <- function(df, ylim.prim, ylim.sec, b, a, UCL, LCL){ 
   ggplot() +
     ggplot2::geom_bar(data= df,  aes(x = date, y = freq, fill = variable), stat = "identity",
-     position = position_dodge(width = 20,preserve = "total"))  +
+     position = position_dodge(width = 20,preserve = "single"))  +
     ggplot2::geom_line(data= df, linetype="dashed",
-              size = 1.5, aes(x = date, y = a+UCL*b,colour=variable),
+              size = 1.5, aes(x = date, y = a+df$mean*b,colour=variable),
               alpha=0.7) +
-    ggplot2::geom_line(data= df, size = 1.5,aes(x = date, y = a+LCL*b,colour=variable),
+    ggplot2::geom_line(data= df, size = 1.5,aes(x = date, y = a+df$maximum*b,colour=variable),
               alpha=0.7) +
     ggsci::scale_color_nejm() + 
     scale_fill_grey(start = 0.2, end = 0.6)+
-    scale_y_continuous("prevalence", sec.axis = sec_axis(~ (. - a)/b, name = "genome copies/g")) +
+    scale_y_continuous("prevalence",limits =c(0, 1), sec.axis = sec_axis(~ (. - a)/b, name = "genome copies/g")) +
     scale_x_date(date_labels = "%m-%y" )  +
     theme(axis.text.x = element_text(angle = 45),legend.position="bottom")  +
-    facet_grid(cols = vars(variable))
+    facet_wrap( ~ treatment, nrow = 1) 
 }
 
 # function to apply robust regression on order statistics fit
@@ -252,22 +239,10 @@ censoredbootstrap <- function(GG){
   try(censboot(GG, mean.ros, R=Nrep))
 }
 
-# Pull together quantile results of mean from boostrapping from ROS data
-quantiles_boot <- function(boot_data)
-{ 
-  data.frame(
-    'Q5'=quantile(boot_data$t,D_LCI,na.rm=TRUE),
-    'Q50'= quantile(boot_data$t,D_MED,na.rm=TRUE),
-    'Q95'= quantile(boot_data$t,D_UCI,na.rm=TRUE),
-    'original'= c(boot_data$t0),
-    'se'=sd(boot_data$t)
-  )
-} 
-
 # function to apply MLE gamma  fit
 nada_mle <-  function(x)
 {
-  with(x,cenmle(x$right, cen = x$status,  conf.int=0.95,dist='lognormal'))
+ cenmle(x$right, cen = x$status,  conf.int=0.95,dist='lognormal')
 }
 
 #  create function to create nada datasets
@@ -285,25 +260,84 @@ nada_cenfit <-  function(x)
 }
 
 # Using results of ROS to calculate the geometric mean, median and maximum for all products
-nada_comb_results <- function(virus1, virus2, virus3) 
+library(cvcqv)
+nada_comb_results_alt <- function(virus1, virus2, virus3) 
 {
-  library(psych)
-  df  <-  data.frame(paremeter = c( "median", "mean", "sd"),
-                     SaV = c( median(virus1),mean(virus1), sd(virus1)),
-                     GI = c(median(virus2),mean(virus2), sd(virus2)), 
-                     GII = c( median(virus3),mean(virus3), sd(virus3)))
+  df  <-  data.frame(
+        SaV = c(median=median(virus1), mean=mean(virus1),sd= sd(virus1), 
+        cv = (cv_versatile(virus1$fitted.values,na.rm = TRUE, digits = 3, method = "kelley", correction = TRUE, alpha = 0.05))[[2]][[1]], 
+        q10=  quantile(virus1,0.1),q90 =quantile(virus1,.9)),
+        NoV_GI = c(median=median(virus2),mean=mean(virus2), sd= sd(virus2),
+        cv = (cv_versatile(virus2$fitted.values,na.rm = TRUE, digits = 3, method = "kelley", correction = TRUE, alpha = 0.05))[[2]][[1]],
+        q10= quantile(virus2,0.1),q90 =quantile(virus1,.9)), 
+        NoV_GII = c(median=median(virus3),mean=mean(virus3), sd= sd(virus3), 
+        cv =(cv_versatile(virus3$fitted.values,na.rm = TRUE, digits = 3, method = "kelley", correction = TRUE, alpha = 0.05))[[2]][[1]],
+        q10=quantile(virus3, .1),q90 =quantile(virus1,.9))
+        )
   return(df)
 }
 
-# Using results of ROS to calculate the geometric mean, median and maximum for all products
-nada_comb_results <- function(virus1, virus2, virus3) 
+nada_comb_mle_alt <- function(virus1, virus2, virus3) 
+{
+  df  <-  data.frame(
+    SaV = c(median=median(virus1), mean=mean(virus1),sd= sd(virus1), 
+            cv = (cv_versatile(mean(virus1),na.rm = TRUE, digits = 3, method = "kelley", correction = TRUE, alpha = 0.05))[[2]][[1]], 
+            q10=  quantile(virus1,0.1),q90 =quantile(virus1,.9)),
+    NoV_GI = c(median=median(virus2),mean=mean(virus2), sd= sd(virus2),
+           cv = (cv_versatile(mean(virus2),na.rm = TRUE, digits = 3, method = "kelley", correction = TRUE, alpha = 0.05))[[2]][[1]],
+           q10= quantile(virus2,0.1),q90 =quantile(virus1,.9)), 
+    NoV_GII = c(median=median(virus3),mean=mean(virus3), sd= sd(virus3), 
+            cv =(cv_versatile(mean(virus3),na.rm = TRUE, digits = 3, method = "kelley", correction = TRUE, alpha = 0.05))[[2]][[1]],
+            q10=quantile(virus3, .1),q90 =quantile(virus1,.9))
+  )
+  return(df)
+}
+
+nada_comb_mle <- function(virus1, virus2, virus3) 
 {
   library(psych)
-  df  <-  data.frame(paremeter = c( "median", "mean", "sd"),
-                     SaV = c( median(virus1),mean(virus1), sd(virus1)),
-                     GI = c(median(virus2),mean(virus2), sd(virus2)), 
-                     GII = c( median(virus3),mean(virus3), sd(virus3)))
+  df  <-  data.frame(paremeter = c("mean",'mean_se','mean_0.95LCL','mean_0.95UCL', "sd", 'q10','q90'),
+                     SaV = c(mean(virus1), sd(virus1), quantile(virus1,0.1),quantile(virus1,.9)),
+                     GI = c(mean(virus2), sd(virus2), quantile(virus2,0.1),quantile(virus1,.9)), 
+                     GII = c(mean(virus3), sd(virus3), quantile(virus3, .1),quantile(virus1,.9)))
   return(df)
+}
+# Pull together quantile results of mean from boostrapping from ROS data
+quantiles_boot <- function(boot_data)
+{ 
+  data.frame(
+    'LCL_mean'=quantile(boot_data$t,D_LCI,na.rm=TRUE),
+    'Q50_mean'= quantile(boot_data$t,D_MED,na.rm=TRUE),
+    'UCL_mean'= quantile(boot_data$t,D_UCI,na.rm=TRUE),
+    'original_mean'= c(boot_data$t0),
+    'se_mean'=sd(boot_data$t)
+  )
+} 
+
+# Using results of envstats estimateCensored (MLE, rROS, KM) to output the LCL and UCL for mean
+results_envstats <- function(listestimateCensored) {
+  output <- list()
+  for(i in seq_along(listestimateCensored)){ 
+    output[i] <- data.frame(c(listestimateCensored[[i]]$sample.size,
+                              listestimateCensored[[i]]$percent.censored,
+                              listestimateCensored[[i]]$parameters,
+                              listestimateCensored[[i]]$interval$limits), 
+                            stringsAsFactors = FALSE)
+  }
+  output
+}
+
+km_envstats <- function(listestimateCensored) {
+  output <- list()
+  for(i in seq_along(listestimateCensored)){ 
+    output[i] <- data.frame(c(listestimateCensored[[i]]$sample.size,
+         listestimateCensored[[i]]$percent.censored,
+         listestimateCensored[[i]]$parameters,
+         (cv_versatile(listestimateCensored[[i]]$parameters,na.rm = TRUE, digits = 3, method = "kelley", correction = TRUE, alpha = 0.05))[[2]][[1]], 
+         listestimateCensored[[i]]$interval$limits), 
+                            stringsAsFactors = FALSE)
+  }
+  output
 }
 
 # Output cenfit object to table format for sinking file to csv or excel
@@ -324,8 +358,8 @@ mle_results <- function(list)
 }
 
 library(EnvStats)
-# function to apply MLE gamma fit for sav using EnvStats
-sav_envstats_mle <-  function(df)
+# function to apply MLE gamma fit for sav using EnvStats generate mean and cv/se
+sav_envstats_mle_alt <-  function(df)
 {
   
   with(df,
@@ -335,9 +369,8 @@ sav_envstats_mle <-  function(df)
                                 ci =TRUE, ci.method = 'bootstrap', n.bootstraps = 1000))
   
 }
-
-# function to apply MLE lnorm fit for NoV using EnvStats
-nov_envstats_mle <-  function(df)
+# function to apply MLE lnorm fit for NoV using EnvStats generate mean and cv/se
+nov_envstats_mle_alt <-  function(df)
 {
   
   with(df,
@@ -346,6 +379,109 @@ nov_envstats_mle <-  function(df)
                                 method = "mle",
                                 ci =TRUE, ci.method = 'bootstrap', n.bootstraps = 1000))
   
+}
+
+# Traditional substituion descriptive statistics
+trad_subs_random <- function(list) {
+  output <- list()
+  for(i in seq_along(list)){ 
+    output[[i]] <- as.data.frame(
+      c('mean'= mean(list[[i]]$random_conc),
+                   'cv'=(cv_versatile(list[[i]]$random_conc,
+                                           na.rm = TRUE, 
+                                           digits = 3, 
+                                           method = "kelley", 
+                                           correction = TRUE, 
+                                           alpha = 0.05
+                              ))[[2]],
+                   'q10'=quantile(list[[i]]$random_conc, probs =c(0.1)), 
+                   'q90'=quantile(list[[i]]$random_conc, probs =c(0.9)))
+    )
+  }
+  output
+}
+trad_subs_half <- function(list) {
+  output <- list()
+  for(i in seq_along(list)){ 
+    output[[i]] <- as.data.frame(
+      c('mean'= mean(list[[i]]$Half_conc),
+        'cv'=(cv_versatile(list[[i]]$Half_conc,
+                           na.rm = TRUE, 
+                           digits = 3, 
+                           method = "kelley", 
+                           correction = TRUE, 
+                           alpha = 0.05
+        ))[[2]],
+        'q10'=quantile(list[[i]]$Half_conc, probs =c(0.1)), 
+        'q90'=quantile(list[[i]]$Half_conc, probs =c(0.9)))
+    )
+  }
+  output
+}
+trad_subs_DL <- function(list) {
+  output <- list()
+  for(i in seq_along(list)){ 
+    output[[i]] <- as.data.frame(
+      c('mean'= mean(list[[i]]$DL_conc),
+        'cv'=(cv_versatile(list[[i]]$DL_conc,
+                           na.rm = TRUE, 
+                           digits = 3, 
+                           method = "kelley", 
+                           correction = TRUE, 
+                           alpha = 0.05
+        ))[[2]],
+        'q10'=quantile(list[[i]]$DL_conc, probs =c(0.1)), 
+        'q90'=quantile(list[[i]]$DL_conc, probs =c(0.9)))
+    )
+  }
+  output
+}
+
+library(EnvStats)
+# function to apply MLE lnorm fit using EnvStats generate generate quantiles. No gamma option
+env_q10_mle <-  function(df)
+{
+  
+  with(df,
+       EnvStats::eqlnormCensored(right, status, 
+                                 censoring.side = "left",
+                                 method = "mle",
+                                 p=0.1,
+                                 ci =TRUE))
+  
+}
+env_q90_mle <-  function(df)
+{
+  
+  with(df,
+       EnvStats::eqlnormCensored(right, status, 
+                                 censoring.side = "left",
+                                 method = "mle",
+                                 p=0.9,
+                                 ci =TRUE))
+  
+}
+
+quantiles_env_mle <-function(listdf, env_q1,env_q2 ){
+ lower <- lapply(listdf, env_q1)
+ l_output <- list()
+ for(i in seq_along(lower)){ 
+   l_output[[i]] <- c('10th_quantile' =lower[[i]]$quantiles,
+                  '10th'=  lower[[i]]$interval$limits[1],
+                  '10thl'= lower[[i]]$interval$limits[2])
+ }
+ names(l_output) <- c('ep', 'pa', 't')
+ upper  <- lapply(listdf,env_q2)
+ u_output <- list()
+ for(i in seq_along(upper)){ 
+  u_output[[i]] <- c('90th_quantile' =upper[[i]]$quantiles,
+                '90th'= upper[[i]]$interval$limits[1],
+                '90th'=  upper[[i]]$interval$limits[2])
+ }
+ names(u_output) <- c('ep', 'pa', 't')
+ total <- do.call(c, list('10th' =l_output, '90th'=u_output))
+ do.call(rbind, total) %>% as.data.frame() %>% janitor::clean_names()%>%
+   `colnames<-`(c("quantile_value", "LCL", "UCL"))
 }
 
 # Imputation with Q-Q Regression (rROS) function EnvStats
@@ -377,19 +513,6 @@ sav_envstats_ros <-  function(df)
   
 }
 
-# Using results of envstats estimateCensored (MLE, rROS, KM) to output the LCL and UCL for mean
-results_envstats <- function(listestimateCensored) {
-  output <- list()
-  for(i in seq_along(listestimateCensored)){ 
-    output[i] <- data.frame(c(listestimateCensored[[i]]$sample.size,
-                             listestimateCensored[[i]]$percent.censored,
-                             listestimateCensored[[i]]$parameters,
-                             listestimateCensored[[i]]$interval$limits), 
-                             stringsAsFactors = FALSE)
-  }
-  output
-}
-
 # EnvStats KM non parametric method 
 envstats_km <-  function(df)
 {
@@ -399,6 +522,61 @@ envstats_km <-  function(df)
                                    censoring.side = "left",
                                    ci =TRUE,ci.method = 'bootstrap'
                                ))
+  
+}
+env_q10_km <-  function(df)
+{
+  
+  with(df,
+       EnvStats::eqnpar(detected,
+                             p=0.1,
+                               ci =TRUE
+       ))
+  
+}
+env_q90_km <-  function(df)
+{
+  
+  with(df,
+       EnvStats::eqnpar(detected,
+                        p=0.9,
+                        ci =TRUE
+       ))
+  
+}
+# EnvStats KM non parametric method for outputting quantiles
+envstats_km <-  function(df)
+{
+  
+  with(df,
+       EnvStats::enparCensored(right, status, 
+                               censoring.side = "left",
+                               ci =TRUE,ci.method = 'bootstrap'
+       ))
+  
+
+}
+# function to apply rROS lnorm fit using EnvStats generate generate quantiles. No gamma option
+env_q10_rROS <-  function(df)
+{
+  
+  with(df,
+       EnvStats::eqlnormCensored(right, status, 
+                                 censoring.side = "left",
+                                 method = "rROS",
+                                 p=0.1,
+                                 ci =TRUE))
+  
+}
+env_q90_rROS <-  function(df)
+{
+  
+  with(df,
+       EnvStats::eqlnormCensored(right, status, 
+                                 censoring.side = "left",
+                                method = "rROS",
+                                 p=0.9,
+                                 ci =TRUE))
   
 }
 
@@ -583,4 +761,10 @@ nov_sub_dl <- function(censored_df)
                    50 ,
                    censored_df$detected))
   return(censored_df)
+}
+
+# Use first row as column names
+header.true <- function(df) {
+  names(df) <- as.character(unlist(df[1,]))
+  df[-1,]
 }

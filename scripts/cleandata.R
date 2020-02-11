@@ -18,6 +18,10 @@ LODN <- 20
 LOQS <- 163
 LODS <- 143
 
+# Consider all values below the LOQ and LOD to be censored under multiple limits
+# KM, MLE and ROS accept multiple limits of detection 
+
+
 clean_FoVIRA1 <- FoVIRA %>%
            janitor::clean_names()  %>% #  clean names to remove white sapces and non programming characters
   
@@ -98,10 +102,10 @@ clean_FoVIRA1 <- FoVIRA %>%
           ungroup() 
   
 # alternatively consider all values below the LOD to be censored under one limit, for use in MLE methods 
-# only KM can accept multiple limits of detection 
+# KM can only accept multiple limits of detection 
 
 clean_FoVIRA <- FoVIRA %>%
-  janitor::clean_names()  %>% #  clean names to remove white sapces and non programming characters
+  janitor::clean_names()  %>% #  clean names to remove white spaces and non programming characters
   
   dplyr::select('lab_number', 'date_sampled', 'organisation', 'product_type', 'depurated',
                 'no_v_gi', 'no_v_gi_copies_g_or_100_ml', "no_v_gii" ,"no_v_gii_copies_g_or_100_ml",
@@ -174,5 +178,5 @@ clean_FoVIRA <- FoVIRA %>%
   ungroup() 
 
           # save this dataset as clean dataset in csv file for use in other scripts, location should be within rproject folder
-          write_csv(clean_FoVIRA1, path = "data/clean.csv")
+          write_csv(clean_FoVIRA, path = "data/clean.csv")
           

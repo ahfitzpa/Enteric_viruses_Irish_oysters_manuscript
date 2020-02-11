@@ -13,7 +13,7 @@ source('scripts/custom_functions.R')
 
 ############################################################################################################
 #load cleaned dataset
-clean <- read_csv("data/clean.csv") %>% 
+clean <- read_csv("data/DL_clean.csv") %>% 
   mutate(status = as.logical(as.numeric(status))) %>% 
   mutate(variable= as.factor(variable))  %>% 
   mutate(date = zoo::as.yearmon(date)) %>%  
@@ -35,7 +35,7 @@ monthly_prev <- clean %>%
 
 # save monthly prevalence results and insert zero value rows for months with no positive results, 
 # update this to do it in R, right now too lazy to figure it out
-# sink()
+# library(xlsx)
 # write.xlsx(monthly_prev,'results/monthly_prev.xlsx')
 # sink()
 
@@ -48,31 +48,24 @@ monthly_prev <- read.xlsx('results/monthly_prev.xlsx', sheetIndex = 1, stringsAs
 # check LCL and UCL for mean every month
 # need to work with EvnStats modelled dataset
 # recreate monthly but group by date and variable =virus and treatment
-
-# apply function to ros_month to make dataframe containing modeled data for each month
-library(EnvStats)
-
-# use MLE approach 
 library(reshape2)
-  monthly_MLE<- clean %>% 
-    split(list( .$variable, .$treatment, .$date)) %>%
-    lapply( ., mle_month_envstats) %>%
+monthly_desc <- clean %>% 
+  split(list( .$variable, .$treatment, .$date)) %>%
+  lapply( ., descp_stats) %>%
     dplyr::bind_rows( .id = "source") %>%
-    dcast(source ~ mean, value.var = 'value') %>% 
-    separate(source, into = c( "variable", "treatment","date"), sep = "\\.", remove =T) %>%  
+    separate(.,source, into = c( "variable", "treatment","date"), sep = "\\.", remove =T) %>%  
     ungroup() %>%  
     mutate(date = zoo::as.yearmon(date)) %>% 
     mutate(treatment = as.factor(treatment)) %>% 
     mutate(variable= as.factor(variable))  
- 
-
+  
   # need to combine monthly prevalence data with monthly descriptive parameters
-  overall_summary <-  inner_join(monthly_prev, monthly_MLE, by = c("date", "variable", "treatment"),
+  overall_summary <-  inner_join(monthly_desc, monthly_MLE, by = c("date", "variable", "treatment"),
              copy = FALSE) %>% mutate(date =as.Date(date))
   
   # Set the limits of each axis manually:
   ylim.prim <- c(0, 1)   # in this example, prevalence 1- 100 percent
-  ylim.sec <- c(0, 1300)    # in this example, virus gc/g
+  ylim.sec <- c(0, 8000)    # in this example, virus gc/g
   b <- diff(ylim.prim)/diff(ylim.sec)
   a <- b*(ylim.prim[1] - ylim.sec[1])
 
@@ -81,16 +74,13 @@ library(reshape2)
   ep_summary <- overall_summary %>% filter(treatment == 'EP') 
   write.xlsx( pa_summary, 'results/pa_mle_monthly.xlsx', row.names = F )
   write.xlsx( ep_summary, 'results/ep_mle_monthly.xlsx', row.names = F)
-  
+
+  # Plot results of production area and end production, using mean and maximum values
+  # Against a backdrop of prevalence for each virus
   library(ggpubr)
   png("figures/pa_prevalence.png") 
   pa_plot2 <-  plot_prevalence(pa_summary, ylim.prim, ylim.sec, b, a)
   pa_plot2
-  dev.off()
-  
-  png("figures/pa_prevalence_f.png") 
-  pa_plot1 <-  plot_prevalence_facet (pa_summary, ylim.prim, ylim.sec, b, a)
-  pa_plot1 
   dev.off()
   
   png("figures/ep_prevalence.png") 
@@ -98,8 +88,8 @@ library(reshape2)
   ep_plot2
   dev.off()
   
-  png("figures/ep_prevalence_f.png") 
-  ep_plot1 <- plot_prevalence_facet(ep_summary, ylim.prim, ylim.sec, b, a)
-  ep_plot1
+  png("figures/prevalence.png") 
+  pa_plot1 <-  plot_prevalence_facet (overall_summary, ylim.prim, ylim.sec, b, a)
+  pa_plot1 
   dev.off()
-  
+

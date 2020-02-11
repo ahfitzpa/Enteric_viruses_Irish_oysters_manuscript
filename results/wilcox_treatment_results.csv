@@ -1,0 +1,20 @@
+# A tibble: 6 x 6
+# Groups:   variable, treatment [6]
+  variable treatment statistic  p.value parameter method                      
+  <fct>    <fct>         <dbl>    <dbl>     <int> <chr>                       
+1 NoV_GI   EP            12.6  0.0278           5 Kruskal-Wallis rank sum test
+2 NoV_GI   PA            18.8  0.000841         4 Kruskal-Wallis rank sum test
+3 NoV_GII  EP            25.5  0.000110         5 Kruskal-Wallis rank sum test
+4 NoV_GII  PA            19.6  0.000599         4 Kruskal-Wallis rank sum test
+5 SaV      EP             2.15 0.828            5 Kruskal-Wallis rank sum test
+6 SaV      PA            10.3  0.0358           4 Kruskal-Wallis rank sum test
+# A tibble: 6 x 6
+# Groups:   variable, treatment [6]
+  variable treatment statistic  p.value parameter method                      
+  <fct>    <fct>         <dbl>    <dbl>     <int> <chr>                       
+1 NoV_GI   EP            12.6  0.0278           5 Kruskal-Wallis rank sum test
+2 NoV_GI   PA            18.8  0.000841         4 Kruskal-Wallis rank sum test
+3 NoV_GII  EP            25.5  0.000110         5 Kruskal-Wallis rank sum test
+4 NoV_GII  PA            19.6  0.000599         4 Kruskal-Wallis rank sum test
+5 SaV      EP             2.15 0.828            5 Kruskal-Wallis rank sum test
+6 SaV      PA            10.3  0.0358           4 Kruskal-Wallis rank sum test

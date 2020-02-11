@@ -38,14 +38,13 @@ NoV_gi_half <- lapply(NoV_GI_list, nov_sub_half)
 NoV_gii_half <- lapply(NoV_GII_list, nov_sub_half)
 
 #summary statistics
-library(psych)
-SaVhalf_sum  <- lapply(SaV_half,describe) %>% lapply(.,slice, 13)  %>% 
+SaVhalf_sum  <- trad_subs_half(SaV_half) %>% 
   set_names( c('SaV_ep', 'SaV_pa','SaV_t'))%>% 
   do.call(rbind,.)
-NoVgi_half_sum  <- lapply(NoV_gi_half,describe) %>% lapply(.,slice, 13)%>% 
+NoVgi_half_sum  <- trad_subs_half(NoV_gi_half) %>% 
   set_names( c('NoV_GI_ep', 'NoV_GI_pa','NoV_GI_t'))%>% 
   do.call(rbind,.)
-NoVgii_half_sum  <- lapply(NoV_gii_half,describe) %>% lapply(.,slice, 13)%>% 
+NoVgii_half_sum  <- trad_subs_half(NoV_gii_half) %>% 
   set_names( c('NoV_GII_ep', 'NoV_GII_pa','NoV_GII_t'))%>% 
   do.call(rbind,.)
 
@@ -82,13 +81,13 @@ NoV_gii_random <- lapply(NoV_GII_list, nov_sub_random)
 
 #summary statistics
 library(psych)
-SaVrandom_sum  <- lapply(SaV_random,describe) %>% lapply(.,slice, 13)  %>% 
+SaVrandom_sum  <- trad_subs_random(SaV_random) %>%  
   set_names( c('SaV_ep', 'SaV_pa','SaV_t'))%>% 
   do.call(rbind,.)
-NoVgi_random_sum  <- lapply(NoV_gi_random,describe) %>% lapply(.,slice, 13)%>% 
+NoVgi_random_sum  <- trad_subs_random(NoV_gi_random) %>% 
   set_names( c('NoV_GI_ep', 'NoV_GI_pa','NoV_GI_t'))%>% 
   do.call(rbind,.)
-NoVgii_random_sum  <- lapply(NoV_gii_random,describe) %>% lapply(.,slice, 13)%>% 
+NoVgii_random_sum  <- trad_subs_random(NoV_gii_random) %>% 
   set_names( c('NoV_GII_ep', 'NoV_GII_pa','NoV_GII_t'))%>% 
   do.call(rbind,.)
 
@@ -122,13 +121,13 @@ NoV_gii_dl <- lapply(NoV_GII_list, nov_sub_dl)
 
 #summary statistics
 library(psych)
-SaVdl_sum  <- lapply(SaV_dl,describe) %>% lapply(.,slice, 13)  %>% 
+SaVdl_sum  <-  trad_subs_DL(SaV_dl) %>%  
   set_names( c('SaV_ep', 'SaV_pa','SaV_t'))%>% 
   do.call(rbind,.)
-NoVgi_dl_sum  <- lapply(NoV_gi_dl,describe) %>% lapply(.,slice, 13)%>% 
+NoVgi_dl_sum  <-  trad_subs_DL(NoV_gi_dl) %>% 
   set_names( c('NoV_GI_ep', 'NoV_GI_pa','NoV_GI_t'))%>% 
   do.call(rbind,.)
-NoVgii_dl_sum  <- lapply(NoV_gii_dl,describe) %>% lapply(.,slice, 13)%>% 
+NoVgii_dl_sum  <-  trad_subs_DL(NoV_gii_dl) %>% 
   set_names( c('NoV_GII_ep', 'NoV_GII_pa','NoV_GII_t'))%>% 
   do.call(rbind,.)
 
@@ -142,7 +141,7 @@ sumpa_dl  <- as_tibble(sum_dl) %>%
   filter(str_detect(group, 'pa' ))
 
 # Add sum dl objects to excel 
-# Create a sheet in that workbook to contain the KM descp stats
+# Create a sheet in that workbook to contain the descp stats
 library(rJava)
 library(xlsx)
 template_wb <-createWorkbook(type="xlsx")
