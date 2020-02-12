@@ -1,0 +1,7 @@
+# A tibble: 4 x 5
+  rowname      organisation   NoV_GI NoV_GII     SaV
+  <chr>               <dbl>    <dbl>   <dbl>   <dbl>
+1 organisation     NA        0.00561 -0.0548 -0.0349
+2 NoV_GI            0.00561 NA        0.489   0.434 
+3 NoV_GII          -0.0548   0.489   NA       0.384 
+4 SaV              -0.0349   0.434    0.384  NA     

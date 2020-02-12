@@ -119,13 +119,16 @@ ggboxplot(clean_seasonal, x = "season", y = 'right',
   ggsci::scale_fill_nejm()+
   theme_minimal()+
   facet_grid(~treatment~ variable, scales = 'free')
+ggsave('figures/seasonaltrend.png')
 
 #  Are viral levels sig dif during season, for production areas
 #  Krushal wallis test, non parametric, multiple groups
 # Kruskal-Wallis chi-squared is the statistic
 # Question: Are the viral concentrations sd across season, by virus/treatment
-seasonal_kw <- clean_seasonal %>% group_by(variable, treatment) %>% 
+sink('results/krushal_season.csv')
+clean_seasonal %>% group_by(variable, treatment) %>% 
   do(tidy(kruskal.test(x =.$right, g =.$season)))
+sink()
 # Yes all seasons are significantly different across treatment/virus groups
 
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #  # # # # # # # # # # # # # # # # # # # # 
@@ -195,6 +198,15 @@ GI_fisher_500 <- prop.test(x=c(17,4),  n =c(198, 230),   alternative = "greater"
 # GII observed proportion of positive samples >500 gc/g PA is greater than the than EP
 GII_fisher_500 <- prop.test(x=c(35,3),  n =c(198, 230),   alternative = "greater")
 
+#save results to file
+sink('results/fisher_prevalence_treatment.csv')
+data.frame(virus=c('SaV', 'SaV', 'SaV', 'NoV GI','NoV GI','NoV GI', 'NoV GII', 'NoV GII', 'NoV GII' ) ,
+           limit=c('prevalence','>250 gc/g', '>500 gc/g','prevalence','>250 gc/g', '>500 gc/g','prevalence','>250 gc/g', '>500 gc/g'), 
+           statistic=c(SaV_fisher$statistic, SaV_fisher_250$statistic, SaV_fisher_500$statistic,GI_fisher$statistic,GI_fisher_250$statistic,GI_fisher_500$statistic,GII_fisher$statistic, GII_fisher_250$statistic, GII_fisher_500$statistic), 
+           p_value=c(SaV_fisher$p.value, SaV_fisher_250$p.value, SaV_fisher_500$p.value,GI_fisher$p.value,GI_fisher_250$p.value,GI_fisher_500$p.value,GII_fisher$p.value, GII_fisher_250$p.value, GII_fisher_500$p.value) 
+)
+sink()
+
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #  # # # # # # # # # # # # # # # # # # # # 
 # # # # # # # # # # # # # # CORRELATIONS # # # # # # # # # # # # # # # # # # # # # # # # # # # # 
 # correlation between viral levels in a sample
@@ -231,12 +243,21 @@ ggqqplot(cor_virus$SaV, ylab = "SaV")
 # Use correlation function, kendall for nonnormal datasets to output tables
 library(corrr)
 #A
+sink('results/correlate_virus.csv')
 correlate_virus <- correlate(cor_virus, method = "kendall")
+correlate_virus
+sink()
 #B
+sink('results/correlate_organisation.csv')
 correlate_organisation <- correlate(cor_organisation, method = "kendall")
+correlate_organisation
+sink()
 #C
+sink('results/correlate_treatment.csv')
 correlate_treatment <- cor_treatment %>%
   group_map(~ correlate(.x, method = "kendall",diagonal = 1))
+correlate_treatment
+sink()
 
 # Residuals for virual correlation and plot of residuals
 rs <- correlate(cor_virus, method = "kendall", diagonal = 1)
@@ -256,7 +277,6 @@ library(FactoMineR)
 library(factoextra) # clustering algorithms & visualization
 # https://uc-r.github.io/kmeans_clustering
 # https://dabblingwithdata.wordpress.com/2016/10/10/clustering-categorical-data-with-r/
-
 
 clean_cluster <-  clean_seasonal %>%
   dplyr::select(lab_number, organisation,treatment, variable, right, season) %>%
@@ -334,6 +354,11 @@ library(cowplot)
 ggarrange(plots_clusters[[6]],  plots_clusters[[5]], plots_clusters[[4]],
           plots_clusters[[3]],plots_clusters[[2]],plots_clusters[[1]],
           common.legend = TRUE, legend = 'bottom')
+
+#save cluster of 7 as recommnded from checking optimum clustering
+sink('figures/kmode.png')
+visualise_tsne_obj( k7_pam_fit )
+sink()
 
 res.famd <- FAMD(clean_cluster, graph = FALSE)
 # Eigenvalues/variances of dimensions

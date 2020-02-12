@@ -1,0 +1,10 @@
+    virus      limit statistic p_value
+1     SaV prevalence      26.1 1.6e-07
+2     SaV  >250 gc/g      15.6 3.8e-05
+3     SaV  >500 gc/g       6.2 6.2e-03
+4  NoV GI prevalence      10.8 5.0e-04
+5  NoV GI  >250 gc/g      46.9 3.8e-12
+6  NoV GI  >500 gc/g       9.3 1.2e-03
+7 NoV GII prevalence      41.6 5.5e-11
+8 NoV GII  >250 gc/g      15.6 3.8e-05
+9 NoV GII  >500 gc/g      33.3 4.0e-09

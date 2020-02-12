@@ -1,0 +1,6 @@
+# A tibble: 3 x 4
+  rowname NoV_GI NoV_GII    SaV
+  <chr>    <dbl>   <dbl>  <dbl>
+1 NoV_GI  NA       0.489  0.434
+2 NoV_GII  0.489  NA      0.384
+3 SaV      0.434   0.384 NA    

@@ -181,7 +181,8 @@ ggplot(df, aes(x = date, y = value)) +
 Shapiro-Wilk normality test for wt. Data are not normally distributed viruses
 
 ## Virus concentration sig diff Production area vs End Product 
-wilcox.test 
+Wilcoxon rank sum test with continuity correction a non-parametric alternative to the t-test for comparing two means. It’s particularly recommended in a situation where the data are not normally distributed
+
 correlate kendall
 
 ## Viral prevalence sig diff Production area vs End Product 
@@ -200,7 +201,8 @@ correlate kendall
 ## Virus concentration sig diff Season and Treatment
 Kruskal-Wallis chi-squared is the statistic
 
-## K mode Cluster Analysis 
+## K mode Cluster Analysis
+Gower distance
 PA vs EP
 clustering results
 
