@@ -44,7 +44,6 @@ library(xlsx)
 monthly_prev <- read.xlsx('results/monthly_prev.xlsx', sheetIndex = 1, stringsAsFactor = F) %>% 
   mutate(date = zoo::as.yearmon(date)) 
                 
-
 # check LCL and UCL for mean every month
 # need to work with EvnStats modelled dataset
 # recreate monthly but group by date and variable =virus and treatment
@@ -60,8 +59,19 @@ monthly_desc <- clean %>%
     mutate(variable= as.factor(variable))  
   
   # need to combine monthly prevalence data with monthly descriptive parameters
-  overall_summary <-  inner_join(monthly_desc, monthly_MLE, by = c("date", "variable", "treatment"),
-             copy = FALSE) %>% mutate(date =as.Date(date))
+  overall_summary <-  inner_join(monthly_desc, monthly_prev, by = c("date", "variable", "treatment"),
+             copy = FALSE) %>% mutate(date =as.Date(date))%>%
+    select(- c (NA., positive, n.samples, stringsAsFactor))%>%
+    split(.,list(.$variable, .$treatment))%>%
+    lapply(.,select, -c(variable, treatment))%>%
+    lapply(.,t)
+  
+  # Write to two different sheets in the same Excel file
+  library(xlsx)
+  options(digits =3)
+  map(names(overall_summary),
+  function(x) write.xlsx(overall_summary[[x]],'results/overall_summary.xlsx', 
+                         sheet=x, append = T, row.names = T, col.names = F))
   
   # Set the limits of each axis manually:
   ylim.prim <- c(0, 1)   # in this example, prevalence 1- 100 percent
@@ -72,8 +82,8 @@ monthly_desc <- clean %>%
   library(ggsci)
   pa_summary <- overall_summary %>% filter(treatment == 'PA') 
   ep_summary <- overall_summary %>% filter(treatment == 'EP') 
-  write.xlsx( pa_summary, 'results/pa_mle_monthly.xlsx', row.names = F )
-  write.xlsx( ep_summary, 'results/ep_mle_monthly.xlsx', row.names = F)
+  write.xlsx( pa_summary, 'results/pasummary.xlsx', row.names = F )
+  write.xlsx( ep_summary, 'results/epsummary.xlsx', row.names = F)
 
   # Plot results of production area and end production, using mean and maximum values
   # Against a backdrop of prevalence for each virus

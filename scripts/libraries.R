@@ -18,26 +18,18 @@ inst_packages_project <- function(Required_Packages)
 # remotes::install_github("noamross/redoc")
 
 # This is the list of the required packages to operate the script
-packages <- c("BiocManager", "boot", 'broom',"citr", "cowplot", "data.table","devtools", "dplyr",       
-"fitdistrplus", "formattable", "ggsci", "ggfortify", "ggplot2", 'ggpubr', "icenReg",     
-"icenReg", "Icens", "interval", "interval", "janitor","kableExtra", 
-"KMsurv","lubridate", "magrittr", "NADA","nlme", "pastecs",     
-"psych", "purrr", "ranger", "reshape", "rJava","readxl", 'redoc', 'rowr',"scales", "ssdtools",
-"survival", "survminer", "tidyr", "tidyverse", "varhandle", "xlsx",        
-"xlsxjars",  "zoo")
+packages <- c("bibtex","BiocManager", "boot", 'broom',"cluster", "citr", 'corrr',"cowplot", 
+              "devtools", "dplyr","data.table","fitdistrplus", "formattable",'FactoMineR','factoextra', 
+              "ggsci", "ggfortify", "ggplot2", 'ggpubr', "icenReg", "icenReg", "Icens", 
+              "interval", "interval", "janitor","kableExtra", "KMsurv","lubridate", "magrittr", 
+              "NADA","nlme", "pastecs","psych", "purrr", 
+              "ranger",'RColorBrewer', "reshape",'Rtsne',"rJava","readxl", 'redoc', 'rowr',
+              "scales", "ssdtools","survival", "survminer", "tidyr", "tidyverse", "varhandle", 
+              "xlsx", "xlsxjars",  "zoo")
 
 #BiocManager::install("Icens", version = "3.8")
 # Call the Function Install_And_Load
 inst_packages_project(packages)
-
-# all your necessary packages
-packages <- c("bibtex", "BiocManager", "boot", 'broom',"cowplot", "data.table","devtools", "dplyr",
-              "fitdistrplus", "formattable", "ggsci", "ggfortify", "ggplot2", 'ggpubr', "icenReg",     
-              "icenReg", "Icens", "interval", "interval", "janitor","kableExtra", 
-              "KMsurv","lubridate", "magrittr", "NADA","nlme", "pastecs",     
-              "psych", "purrr", "ranger", "reshape", "rJava","readxl", 'redoc', "scales", "ssdtools",
-              "survival", "survminer", "tidyr", "tidyverse", "varhandle", "xlsx",        
-              "xlsxjars",  "zoo")
 
 # Add references to zotero library 
 invisible(lapply(packages, library, character.only = TRUE))

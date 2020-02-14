@@ -111,7 +111,6 @@ clean_seasonal <- clean %>%
   dplyr::mutate(variable =as.factor(variable))
 
 # compare seasonal impact on  three viruses in a boxplot
-library("ggpubr")
 ggboxplot(clean_seasonal, x = "season", y = 'right', 
           color = "season", 
           ylab = "value", xlab = "season") + 
@@ -234,7 +233,6 @@ shapiro.test(cor_virus$NoV_GI)
 shapiro.test(cor_virus$NoV_GII) 
 shapiro.test(cor_virus$SaV) 
 
-library("ggpubr")
 # Check for the normality of "viruses" plot
 ggqqplot(cor_virus$NoV_GI, ylab = "NoV_GI") 
 ggqqplot(cor_virus$NoV_GII, ylab = "NoV_GII") 
@@ -356,9 +354,17 @@ ggarrange(plots_clusters[[6]],  plots_clusters[[5]], plots_clusters[[4]],
           common.legend = TRUE, legend = 'bottom')
 
 #save cluster of 7 as recommnded from checking optimum clustering
-sink('figures/kmode.png')
-visualise_tsne_obj( k7_pam_fit )
-sink()
+visualise_tsne_obj(k7_pam_fit)
+ggsave('figures/kmode.png')
+
+name_vector  <- c('c1','c2', 'c3', 'c4', 'c5', 'c6', 'c7')
+kmoderesults  <-results_pam(k7_pam_fit)
+names(kmoderesults )<-name_vector  
+check<- kmoderesults %>% lapply(.,as_tibble, .name_repair = ~ .)%>% lapply(.,melt) 
+
+map(names(kmoderesults),
+function(x) write.xlsx(check[[x]],'results/kmoderesults.xlsx', 
+                       sheet=x, append = T))
 
 res.famd <- FAMD(clean_cluster, graph = FALSE)
 # Eigenvalues/variances of dimensions
@@ -374,17 +380,17 @@ library(ggsci)
 fviz_famd_ind(res.famd, col.ind = "cos2",
               gradient.cols = 'nejm',geom='point',  addEllipses= T,
               repel = TRUE)
-fviz_mfa_ind(res.famd,palette = 'nejm',habillage = 'treatment',
+fviz_mfa_ind(res.famd,palette = 'nejm',habillage =  'treatment' ,
              addEllipses = TRUE,
              repel = TRUE, geom='point')
+ggsave('figures/FAMD.png')
 
-# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #  # # # # # # # # # # # # # # # # # # # # 
-# # # # # # # # # # # # # # # #  metaMDS # # # # # # # # # # # # # # # # # # # # # # # # # # # #
-distmap <- vegdist(clean_cluster[,-c(1,2,3)], method='euclidean', autotransform=FALSE, noshare=FALSE)
-NMS <-
-  metaMDS(distmap,
-          distance = "bray",
-          k = 8,
-          maxit = 999, 
-          trymax = 1000,wasscores=TRUE)
-
+library(RColorBrewer)
+# Define the number of colors you want
+nb.cols <- 13
+mycolours <- colorRampPalette(brewer.pal(10,  "Spectral"))(nb.cols)
+fviz_ellipses(res.famd,c('treatment', 'organisation', 'season'),
+              palette =mycolours, geom = "point", repel = TRUE, 
+              addEllipses = TRUE, ellipse.type = "convex"
+)
+ggsave('figures/FAMD_compare.png')

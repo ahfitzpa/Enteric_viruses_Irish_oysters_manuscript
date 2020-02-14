@@ -28,17 +28,34 @@ tab.1_cap <- table_nums(name = "tab_1",
                         caption = "Censoring limits")
 tab.2_cap <- table_nums(name = "tab_2", 
                         caption = "Percentage of censored results from shellfish survey 2017-2018")
-tab.3_cap <- table_nums(name = "tab_3", 
+tab.3_cap <- table_nums(name = "tab_3",  
                         caption = "Goodness of fit results for SaV Production area dataset")
 tab.4_cap <- table_nums(name = "tab_4", 
                         caption = "Goodness of fit results for SaV End Product dataset")
+tab.5_cap <- table_nums(name = "tab_5", 
+                        caption = "NoV GI prevalence and 90th quantile for PA vs EP")
+tab.6_cap <- table_nums(name = "tab_6", 
+                        caption = "NoV GII prevalence and 90th quantile for PA vs EP")
+tab.7_cap <- table_nums(name = "tab_7", 
+                        caption = "SaV prevalence and 90th quantile for PA vs EP")
+tab.8_cap <- table_nums(name = "tab_8", 
+                        caption = "Wilcoxon statistic: signficant differences production area vs end product")
+tab.9_cap <- table_nums(name = "tab_9", caption = "Absence of strong correlation between viruses in treatment groups")
+tab.10_cap <- table_nums(name = "tab_10", caption = "Significant differences between production and end products areas using Fisher exact probability test")
+tab.11_cap <- table_nums(name = "tab_11", caption = "Some significant differences by organisation for viral RNA gc/g detected using Krushal Wallis rank sum test")
+tab.12_cap <- table_nums(name = "tab_12", caption = "Significant differences by season for viral RNA gc/g detected using Krushal Wallis rank sum test")
 
 fig_nums <- captioner::captioner(prefix = "Fig.")
-fig.1_cap <-fig_nums(name = "fig_1", caption  = 'Comparison of percentage of positive samples <LOQ or <LOD')
-fig.2_cap <-fig_nums(name = "fig_2", caption  = 'Comparison of estimation methods for censored data')
-fig.3_cap <-fig_nums(name = "fig_3", caption  = 'Comparison of estimation and substitution methods' )
-fig.4_cap <-fig_nums(name = "fig_4", caption  = 'Prevalence of enteric viruses in shellfish, End product comapred to Production area' )
-fig.5_cap <-fig_nums(name = "fig_5", caption  = 'Prevalence of enteric viruses in end product shellfish' )
+fig.1_cap <-fig_nums(name = "fig_1", caption  =  'Comparison of virus concentrations Apr-17-Mar18')
+fig.2_cap <-fig_nums(name = "fig_2", caption  = 'Comparison of percentage of positive samples <LOQ or <LOD')
+fig.3_cap <-fig_nums(name = "fig_3", caption  = 'Comparison of estimation methods for censored data')
+fig.4_cap <-fig_nums(name = "fig_4", caption  = 'Comparison of estimation and substitution methods' )
+fig.5_cap <-fig_nums(name = "fig_5", caption  = 'Prevalence of enteric viruses in shellfish, End product comapred to Production area' )
+fig.6_cap <-fig_nums(name = "fig_6", caption  = 'Variability in gc/g of viral RNA detected in Production area vs End Product' )
+fig.7_cap <-fig_nums(name = "fig_7", caption  = 'Variability in gc/g of viral RNA detected across organisations' )
+fig.8_cap <-fig_nums(name = "fig_8", caption  = 'Variability in gc/g of viral RNA detected across seasons' )
+fig.9_cap <-fig_nums(name = "fig_9", caption  = 'K mode clustering of virus concentration data' )
+fig.10_cap <-fig_nums(name = "fig_10", caption  = 'Factor analysis of mixed data, clear separation of PA and EP' )
 ```
 
 ```{r function to refer to tables, include=FALSE, echo = T}
@@ -52,7 +69,7 @@ fig.ref <- function(x) {
 ```
 
 # Introduction
-
+Sapovirus (SaV) is an icosahedral and non-enveloped virus with a small size of 30–38 nm of diameter and cup- shaped depressions on its surface, typical from the family Caliciviridae to which it belongs. It is an etiological agent of both outbreaks and sporadic cases of human gastroenteritis detected in all ages. SaV is divided into at least five genogroups based on the complete capsid protein sequence (VP1) of which GI, GII, GIV, and GV infect humans. SaV of human fecal origin are discharged into coastal waters and accumulated by shellfish due to their filter-feeding nature.
 
 # Materials and methods
 
@@ -88,27 +105,33 @@ All data analysis was conducted using R statistics [@r_core_team_r_2013]. Sample
 * RT-PCR results for NoV GI,NoV GII and SaV meeting quality criteria (IPC extraction efficiency and ECRNA inhibition)
 
 ### Estimation of summary statistics
-A large proportion of the reported concentration values collected for analysis were below the LOQ and LOD. This data is considered to be left censored. It is widely recognised that the substiution method is biased and does not account for the overall distirbution of detected samples. Despite this, it is widley used, as it is simple to implement, easy to understand the ouputs and produces conservative risks estimates if applied in risk assessment [@efsa_management_2010, @efsa_analysis_2019].The EFSA Norovirus Baseline survey reviewed subsitution approaches alongside statistical methods used in survival analysis. They determined that LOQ/LOD substitution methods substantially altered the proportion of results exceeding the LOQ, when many of the results were close to the LOQ value, but made little impact when the majority of the results exceeded the LOQ.  The substitution method and statistically modelled dataset provided similar results if the acceptable threshold was set to 300 copies per gram (combined NoV GI and GII). Taking this into account, a comparison of substitution methods, maximum likelihood estimation (MLE) and Robust Order Statistics was conducted (ROS). 
-
-Mazimum likelihood estimation (MLE) is where sample parameters are defined by MLE referring back to a defined distribution that best describes the data. MLE can be applied to data that is not necessarily normally distributed[@efsa_management_2010]. Multiple options are available now in R for analysing left censored or interval censored data, including MLE, ROS and KM using various R pacakges [@fitdistrplus; @icenReg; @NADA; @survival1] and have been widely applied in studying environmental pollution [@fievet_dealing_2010; @fievet_dual_2017; @fu_nonparametric_2011; @helsel_fabricating_2006; @lee_statistical_2005; @vermeulen_cryptosporidium_2019].. 
+A large proportion of the reported concentration values collected for analysis were below the LOQ and LOD. This data is considered to be left censored. It is widely recognised that the substiution method is biased and does not account for the overall distirbution of detected samples. Despite this, it is widley used, as it is simple to implement, easy to understand the ouputs and produces conservative risks estimates if applied in risk assessment [@efsa_management_2010, @efsa_analysis_2019].The EFSA Norovirus Baseline survey reviewed subsitution approaches alongside statistical methods used in survival analysis. They determined that LOQ/LOD substitution methods substantially altered the proportion of results exceeding the LOQ, when many of the results were close to the LOQ value, but made little impact when the majority of the results exceeded the LOQ. Taking this into account, a comparison of substitution methods, maximum likelihood estimation (MLE) and Robust Order Statistics was conducted (ROS). Multiple options are available now in R for analysing left censored or interval censored data, including MLE, ROS and KM [@fitdistrplus; @NADA;@millard_envstats_2013 ] and have been widely applied in studying environmental pollution [@fievet_dealing_2010; @fievet_dual_2017; @fu_nonparametric_2011; @helsel_fabricating_2006; @lee_statistical_2005; @vermeulen_cryptosporidium_2019].
 
 ### Distribution fitting in R
-The fitdistRplus package allows distribution fitting methods to be applied to continuous or discrete data, censored and non-censored data. Goodness of fit estimates and model assessment estimates are available for fitdistrplus objects. This package was used to asses the distribution of SaV viral contamination, in order to apply parametric censored models later in the analysis. 
+The fitdistRplus package allows distribution fitting methods to be applied to continuous or discrete data, censored and non-censored data. Goodness of fit estimates and model assessment estimates are available for fitdistrplus objects. This package was used to asses the distribution of SaV viral RNA gc/g detected over the study period, in order to apply parametric censored models later in the analysis. 
+
+### Summary and comparative statistics in R
+Functions from base R were used to calculate summary statistics and conduct non parametric test such as Shapiro-Wilk normality test, Fisher exact probability test and Wilcoxon rank sum test. Kendall rank correlation coefficient was conducted using the corr package in R, while K mode clustering was carried out using cluster, factor analysis of mixed data (FAMD) using FactoMineR and factoextra for plotting of both the clustering and FAMD analysis ([@cluster;@corrr, @factoextra; @FactoMineR]).
 
 # Results
+The overall trend of viral RNA gc/d detected for the three viruses, can be observed in `r fig_nums ("fig_1", display = "cite")` . There is a clear seasonal trend, with NoV GI, NoV GII and SaV all peaking in the late winter, early spring period. 
 
+```{r viraltrends,fig.cap=fig.1_cap, out.width = "400px", echo=FALSE, message= FALSE, warning= FALSE}
+img_path <- here('figures','trendsvirus.png')
+knitr::include_graphics(img_path)
+```
 ## Degree of censoring
 The limit of quantification (LOQ) for the SaV assay was 163 genome copies/g. Samples which tested positive for SaV using the qualitative assay but negative in the quantitative assay were assumed to be <LOQ of 163 gc/g and a value of 81.5 gc/g (½ LOQ) was used as a substitute data point for intermediary analysis, prior to censoring (n = 29). 
 
 `r table_nums('tab_1')`
 
-| **Virus** | **Right** | **Left** |
+| **Virus** | **LOQ**   | **LOD**  |
 |:---------:|:---------:|:--------:|
-| NoV GI    | 100       | 0        |
-| NoV GII   | 100       | 0        |
-| SaV       | 163       | 0        |
+| NoV GI    | 100       | 20       |
+| NoV GII   | 100       | 20       |
+| SaV       | 163       | 143      |
 
-The proportion of positive reuslts detected <LOQ were highest in end product samples across all three viruses tested, and highest overall in shellfish tested for SaV, as can be seen in `r fig_nums(fig.1_cap, display = "cite")`. Due to the high degree of censoring, parametric censoring methods could only be applied to 'Production area' samples, as well NoV GI and NoV GII. Groups with greater than 80\% censoring were analysed using test of proportions.  
+The proportion of positive reuslts detected <LOQ were highest in end product samples across all three viruses tested, and highest overall in oysters tested for SaV, as can be seen in `r fig_nums("fig_2", display = "cite")` and `r table_nums ('tab_2', display = "cite") `. 
 
 `r table_nums('tab_2')`
 
@@ -119,13 +142,95 @@ The proportion of positive reuslts detected <LOQ were highest in end product sam
 | End Product     | 93\.04  | 82\.17     | 87\.82      |
 
 
-```{r compare_prevalence,fig.cap=fig.1_cap, echo=FALSE, message= FALSE, warning= FALSE}
+```{r compare_prevalence,fig.cap=fig.2_cap, out.width = "400px", echo=FALSE, message= FALSE, warning= FALSE}
 img_path <- here('figures','loq_lod.png')
 knitr::include_graphics(img_path)
 ```
 
 ## Distribution fitting methods for sapovirus
-NoV GI and NoV GII are lognormally distributed, while SaV was not previously assessed Hunt (2019). FitdistRplus was applied, using the fitdistcens function to the SaV data, to assess an appropriate distribution to describe the shape of the data in combined, 'End Product' and 'Production area' samples. A gamma distribution provided the lowet AIC and bIC result for both production area and end product datasets and this used was later to generate summary statistics using parametric methods. 
+NoV GI and NoV GII are lognormally distributed, while SaV was not previously assessed Hunt (2019). FitdistRplus was applied, using the fitdistcens function, to assess an appropriate distribution to describe the shape of the data in combined, 'End Product' and 'Production area' samples. A gamma distribution provided the lowet AIC and bIC result for both production area and end product datasets (`r table_nums ('tab_3', display = "cite") `, `r table_nums ('tab_4', display = "cite") `) and this used was later to generate summary statistics using censored parametric methods when possible.
+
+## Censored analysis
+
+### Substitution methods
+Various substitution methods from the EnvStats and NADA R packages were applied and compared for the production area samples. Kaplan Meier is a non parametric method, and does not assume a specific distribution to estiamte summary statistics. It is typically recommended for data sets of less than fifty data points,with less than 50\% censoring. Robust regression on order statistics ROS is a semiparametric method, assuming an underlying parametric distribution for the uncensored values. The assumed distribution is either log normal or normal. ROS is recommended for either large data sets with less than 50\% censoring or small datasets of n<50 with less than 80\% censoring. Maximum liklihood estimation is parametric technique and is recommended for large datasets of n greater than 50, with less than 80\% censoring, or small n<50 with less than 50\% censoring. EnvStats could perform MLE, KM and rROS functions,under lognormal/gamma parametric or non parmetric conditions using boostrapping for estimating confidence intervals, while the NADA package could perform KM, MLE and ROS, under lognormal parametric or non parmetric conditions. 
+It is clear from `r fig_nums ("fig_3", display = "cite") ` that the three estimation methods perfrom simiarly when taking mean, coefficiant of variation (cv), lower and upper confidence limit of the mean, as well as the 10th and 90th quantile of the viral RNA gc/g concentration distribution. MLE results in much higher upper confidence limit of the mean, compared to KM and ROS, as well as a slightly higher mean measurement. This is important to take into account if this data is later applied in risk assessment, as an MLE censored approach may result in a higher estimation of risk.
+
+```{r estimation,fig.cap=fig.3_cap, out.width = "400px", echo=FALSE, message= FALSE, warning= FALSE}
+img_path <- here('figures','estimation_box.png')
+knitr::include_graphics(img_path)
+```
+
+Traditional substituion methods were also applied, including subsituting with the half LOQ, random substituion using a uniform distribution below the LOQ and the quantification limit itself. This can be seen in  `r fig_nums("fig_4", display = "cite")` and the results for the descriptive statistics, as well as cv are remarkably similar. Taking this into consideration, the standard half LOQ method was applied for the rest of the analysis, for a) ease of use and b) precedennce in previous publications. 
+
+```{r compare_substitution,fig.cap=fig.4_cap, out.width = "400px",echo=FALSE, message= FALSE, warning= FALSE}
+img_path <- here('figures','all_estimation.png')
+knitr::include_graphics(img_path)
+```
+
+## Summary statistics
+As can be seen in  `r fig_nums("fig_5", display = "cite")` the prevalence of the enteric viruses in oysters, varied considerably throughout the year. The trend line indicates the max value detected in viral RNA gc/g of oyster for each month, while the dotted trend line indicates the mean viral RNA gc/g of oyster indicated each month. Despite the high prevalence,the viral RNA gc/g detected are in large part below the LOQ and the mean is highly skewed by individual samples, reflecting the underlying distribution of the data. 
+
+```{r prevalence,fig.cap=fig.5_cap, echo=FALSE, out.width = "400px",message= FALSE, warning= FALSE}
+img_path <- here("figures", "prevalence.png")
+knitr::include_graphics(img_path)
+```
+
+## Comparative statistics
+Virus concentration data was tested for normality using the Shapiro-Wilk normality test and all three viruses strongly rejected the null hypothesis, p-value <2E\-16. Therefore the Wilcoxon rank sum test was used to assess if there was a singificant difference between viral RNA gc/g detected in samples from a Proudction Area vs End Product Samples, see  `r fig_nums("fig_6", display = "cite")` . End product samples were found to be significantly different to production area samples for all three viruses; NoV GI: p value=5\.20E\-08, NoV GII: p value= 2\.20E\-16 and SaV: p value= 7\.10E\-08.
+
+```{r EPvsPA,fig.cap=fig.6_cap, echo=FALSE, out.width = "200px",message= FALSE, warning= FALSE}
+img_path <- here("figures", "EPPA.png")
+knitr::include_graphics(img_path)
+```
+
+A Kendall rank correlation coefficient was used to assess any corrleations viruses by measuring the ordinal assocation between measured quantiles. There were no moderate or strong correlation observed between the detected viruses, therefore it can be assumed that the detected viral RNA gc/g of NoV GI were not correlated with the presence of NoV GII or SaV and vice versa. See `r table_nums('tab_9', display = "cite")` in the supplementary
+
+In order to assess whether the prevalence rates between viruses were significantly difference, the Fisher exact probability test was used. Additionally, it was assessed whether production area samples had a greater proportion of samples with >250 gc/g or >500 gc/g compared to end product samples. Production area samples for all viruses and under the three conditions, were more likey to be positive than End Product samples. Please see `r table_nums('tab_10', display = "cite")` in the supplementary data. 
+
+In order to ascertain whether virus concentrations varied signfificantly by organisation the Kruskal-Wallis rank sum test was to compare viral RNA gc/g detected in production area and end product samples across organisations  `r fig_nums("fig_7", display = "cite")`  . NoV GI PA, NoV GII PA and NoV GII EP demonstrated significant variation in the viral RNA gc/g detected across organisations (p values respectively= 8\.41E\-04, 5\.99E\-04,1\.10E\-04,  `r table_nums('tab_11', display = "cite")` supplementary)
+
+```{r organisationtrends,fig.cap=fig.7_cap,  out.width = "400px",echo=FALSE, message= FALSE, warning= FALSE}
+img_path <- here('figures','organisationtrends.png')
+knitr::include_graphics(img_path)
+```
+
+Kruskal-Wallis rank sum test was used determine if seasonality had a strong impact on the viral RNA gc/g detected for the viruses and treatment groups `r fig_nums("fig_8", display = "cite")` . Seasonality had a strong impact on the viral RNA gc/g detected as indicated by particulary low p values. See  `r table_nums('tab_12', display = "cite")` in the supplementary data. 
+
+```{r seasonaltrends,fig.cap=fig.8_cap, out.width = "400px",echo=FALSE, message= FALSE, warning= FALSE}
+img_path <- here('figures','seasonaltrend.png')
+knitr::include_graphics(img_path)
+```
+
+The data was clustered by the k-modes method which aims to partition objects into k groups such that the distance from objects to the assigned cluster modes is minimized. Simple-matching distance is used to determine the dissimilarity of two objects, in this case, a gower distance matrix was used to input into the kmodes function from the package cluster. Gower distance is computed as the average of partial dissimilarities across individuals. The results can be observed in `r fig_nums("fig_9", display = "cite")` , with a combination of treatment and season being the most important factors in determining the content of the clusters, for example cluster 7 represents primarily PA samples from the winter season and overlaps with samples from the early spring period in cluster 6. 
+
+```{r kmode,fig.cap=fig.9_cap, out.width = "400px",echo=FALSE, message= FALSE, warning= FALSE}
+img_path <- here('figures','kmode.png')
+knitr::include_graphics(img_path)
+```
+
+Factor analysis of mixed data (FAMD) works as a principal components analysis (PCA) for quantitative variables and as a multiple correspondence analysis (MCA) for qualitative variables. In `r fig_nums("fig_10", display = "cite")` the individual results are plotted and treatment was set as the factor of intrest. The groups are clearly distinct from each other, with outliers in the production area samples and only a slight overlap between treatment groups. Seasonlity and organisation did impact separation of clusters as profoundly (image not included).
+
+```{r FAMD,fig.cap=fig.10_cap, out.width = "400px",echo=FALSE, message= FALSE, warning= FALSE}
+img_path <- here('figures','FAMD.png')
+knitr::include_graphics(img_path)
+```
+
+# Discussion
+This is the first study in the Republic of Ireland (ROI) to measure and quantify both the prevalence and viral RNA gc/g of SaV in shellfish. SaV was found to have a prevlance rate of 45.45\% in PA oysters 21.74\%	in EP oysters sampled in this study. In comparison to previous shellfish monitoring programs worldwide, SaV prevlanece in PA shellfish was been found to be similar to 37.5\% prevalence (33.3\%-46.6\% by site) from [@varela_human_2016]. Further studies from various bays in Galicia, determined a prevalence of 21.8\% in Ria de Vigo and 14.4\% in Ria de Ares-Betanzos, sampling from production area mussels, Manila and carpet-shell clams and cockles ([@romalde_overview_2018; @varela_prevalence_2016]). No other such prevalence studies of SaV in shellfish exist. Whilst the prevalence rate in this survey is higher than those in Galicia, the maximum values detected in RNA viral gc/g were far higher than detected in this study 1.72E\03 RNA gc/g. Seasonlity also had a strong impact on SaV prevalence, with more positive samples in the late winter, early spring period, similar to the October-March prevalence peak in previous monitoring studies (@varela_prevalence_2016,@varela_human_2016). 
+
+Norovirus, sapovirus, astrovirus, adenoviruses and JC virus peaked during the
+ winter (November to March).[@pang_prevalence_2019]. The detection rates and quantity of viruses had significant difference in the sampling sites between  upstream and downstream of major urban centers. The viral concentration was greater than 3 log10 GE copies/L in more than 50\% of the samples for norovirus, rotavirus and sapovirus.
+ 
+[@hata_comprehensive_2018] PMMoV was detected in all samples. GII NoV showed a relatively higher positive rate of 58\%, GI NoV (25\%), and SaV (13\%). Similarly, SaV was prone to be higher during winter, although positive rates of SaV were quite low. SaV had exceptionally higher concen- trations and detection frequencies at F1 during winter, which may be due to winter seasonality and susceptibility to waste- water treatment of SaV, which showed > 3-log10 reduction by full-scale wastewater treatment recorded in our previous study
+ 
+
+# References
+
+
+
+# Supplementary
+
 
 `r table_nums('tab_3')`
 
@@ -146,81 +251,84 @@ NoV GI and NoV GII are lognormally distributed, while SaV was not previously ass
 | lnorm    | 179\.1287 | 185\.7052 | 1\.124    | 0\.344     |
 
 
-## Censored analysis
+`r table_nums('tab_5')`
 
-### Substitution methods
-Various substitution methods from the EnvStats and NADA R packages were applied and compared for the production area samples. Kaplan Meier is a non parametric method, and does not assume a specific distribution to estiamte summary statistics. It is typically recommended for data sets of less than fifty data points,with less than 50\% censoring. Robust regression on order statistics ROS is a semiparametric method, assuming an underlying parametric distribution for the uncensored values. The assumed distribution is either log normal or normal. ROS is recommended for either large data sets with less than 50\% censoring or small datasets of n<50 with less than 80\% censoring. Maximum liklihood estimation is parametric technique and is recommended for large datasets of n greater than 50, with less than 80\% censoring, or small n<50 with less than 50\% censoring. EnvStats could perform MLE, KM and rROS functions, using boostrapping for estimating confidence intervals, while the NADA package could perform KM and ROS. 
-It is clear from Fig.2 that the three estimation methods perfrom simiarly when taking mean, coefficiant of variation (cv), lower and upper confidence limit of the mean, as well as the 10th and 90th quantile of the virus concentration distribution. MLE results in much higher upper confidence limit of the mean, compared to KM and ROS, as well as a slightly higher mean measurement. This is important to take into account if this data is later applied in risk assessment, as an MLE censored approach may result in a higher estimation of risk. 
+| **date** | **Apr-17** | **May-17** | **Jun-17** | **Jul-17** | **Aug-17** | **Sept-17** | **Oct-17** | **Nov-17** | **Dec-17** | **Jan-18** | **Feb-18** | **Mar-18** |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| q90 PA | 50 | 20 | 66\.5 | 50 | 149\.7 | 207\.4 | 75\.1 | 151 | 439\.5 | 836\.6 | 852 | 231\.3 |
+| freq PA | 62\.50% | 33\.30% | 100\.00% | 50\.00% | 75\.00% | 77\.80% | 53\.80% | 39\.30% | 45\.90% | 50\.00% | 52\.90% | 55\.10% |
+| q90 EP | 50 | 40 | 50 | 35 | 52\.5 | 50 | 80\.8 | 207 | 296\.4 | 228 | 119 |
+| freq EP | 37\.50% | 66\.70% | 50\.00% | 25\.00% | 22\.20% | 46\.20% | 60\.70% | 54\.10% | 50\.00% | 47\.10% | 44\.90% |
 
-```{r compare_substitution,fig.cap=fig.2_cap, echo=FALSE, message= FALSE, warning= FALSE}
-img_path <- here('figures','estimation_box.png')
-knitr::include_graphics(img_path)
-```
-CHECK DISTRIBUTION USED FOR SAPOVIRUS, GAMMA OR LOGNORMAL IN DIFFERENT PACKAGES
+`r table_nums('tab_6')`
 
-Traditional substituion methods were compared, including subsituting with the detection limit, random substituion using a uniform distribution belo the LOQ and the quantification limit itself. This can be seen in Fig 3 and the results for the descriptive statistics, as well as cv are remarkably similar. Taking this into consideration, the standard half LOQ method was applied for the rest of the analysis, for a) ease of use and b) precedennce in previous publications. 
+| **date** | **Apr-17** | **May-17** | **Jun-17** | **Jul-17** | **Aug-17** | **Sep-17** | **Oct-17** | **Nov-17** | **Dec-17** | **Jan-18** | **Feb-18** | **Mar-18** |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| q90 PA | 127 | 72\.8 | 20 | 244\.1 | 73\.8 | 305\.1 | 443 | 1868\.3 | 1361\.2 | 1331 | 392 |
+| freq PA | 50\.00% | 66\.70% | 100\.00% | 100\.00% | 83\.30% | 60\.00% | 47\.20% | 60\.00% | 56\.80% | 65\.00% | 82\.60% |
+| q90 EP | 50 | 0 | 22\.7 | 148 | 256\.2 | 325 | 271\.2 | 60\.4 | 50 |
+| freq EP | 50\.00% | 33\.30% | 16\.70% | 40\.00% | 52\.80% | 40\.00% | 43\.20% | 35\.00% | 17\.40% |
 
-```{r compare_substitution,fig.cap=fig.3_cap, echo=FALSE, message= FALSE, warning= FALSE}
-img_path <- here('figures','all_estimation.png')
-knitr::include_graphics(img_path)
-```
+`r table_nums('tab_7')`
 
-## Summary statistics
+| **date** | **Apr-17** | **May-17** | **Jun-17** | **Jul-17** | **Aug-17** | **Sept-17** | **Oct-17** | **Nov-17** | **Dec-17** | **Jan-18** | **Feb-18** | **Mar-18** |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| q90 PA | 81\.5 | 32\.6 | 84\.65 | 8\.15 | 0 | 0 | 81\.5 | 272\.5 | 755\.2 | 696 | 252\.9 |
+| freq PA | 66\.70% | 50\.00% | 75\.00% | 100\.00% | 100\.00% | 50\.00% | 62\.50% | 75\.00% | 56\.70% | 63\.60% | 66\.70% |
+| q90 EP | 81\.5 | 0 | 0 | 0 | 65\.2 | 81\.5 | 401\.2 | 203 | 81\.5 |
+| freq EP | 33\.30% | 50\.00% | 25\.00% | 50\.00% | 37\.50% | 25\.00% | 43\.30% | 36\.40% | 33\.30% |
 
-```{r prevalence,fig.cap=fig.4_cap, echo=FALSE, message= FALSE, warning= FALSE}
-img_path <- here("figures", "prevalence.png")
-knitr::include_graphics(img_path)
-```
+`r table_nums('tab_8')`
 
-ggplot(df, aes(x = date, y = value)) + 
-  geom_line(aes(color = variable), size = 1) +
-  scale_color_manual(values = c("#00AFBB", "#E7B800")) +
-  theme_minimal()
+| **Virus** | **Wilcoxon_statistic** | **p_value** |
+|:---:|:---:|:---:|
+| NoV GI | 29494 | 5\.20E\-08 |
+| NoV GII | 32610 | 2\.20E\-16 |
+| SaV | 28485 | 7\.10E\-08 |
 
-## Comparative statistics
-Shapiro-Wilk normality test for wt. Data are not normally distributed viruses
+`r table_nums('tab_9')`
 
-## Virus concentration sig diff Production area vs End Product 
-Wilcoxon rank sum test with continuity correction a non-parametric alternative to the t-test for comparing two means. It’s particularly recommended in a situation where the data are not normally distributed
+| **** | **NoV GI EP** | **NoV GI PA** | **NoV GII EP** | **NoV GII PA** | **SaV EP** | **SaV PA** |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| NoV GI EP |   | NA | 0\.357 | NA | 0\.335 | NA |
+| NoV GI PA | NA |   | NA | 0\.532 | NA | 0\.463 |
+| NoV GII EP | 0\.357 | NA |   | NA | 0\.275 | NA |
+| NoV GII PA | NA | 0\.532 | NA |  | NA | 0\.39 |
+| SaV EP | 0\.335 | NA | 0\.275 | NA |  | NA |
+| SaV PA | NA | 0\.463 | NA | 0\.39 | NA |  |
 
-correlate kendall
+`r table_nums('tab_10')`
 
-## Viral prevalence sig diff Production area vs End Product 
-# >250 gc/g
-# >500 gc/g
-Fisher exact probability test non parametric technique comparing proportions, independent samples
+| **virus limits** | **statistic** | **p_value** |
+|:---:|:---:|:---:|
+| SaV prevalence | 26\.1 1\. | 6\.00E\-07 |
+| SaV  >250 gc/g | 15\.6 3\. | 8\.00E\-05 |
+| SaV  >500 gc/g | 6\.2 6 | 2\.00E\-04 |
+| NoV GI prevalence | 10\.8 | 5\.00E\-04 |
+| NoV GI  >250 gc/g | 46\.9 | 3\.80E\-12 |
+| NoV GI  >500 gc/g | 9\.3 | 1\.20E\-03 |
+| NoV GII prevalence | 41 | 6 5\.5e\-11 |
+| NoV GII  >250 gc/g | 15 | 6 3\.8e\-05 |
+| NoV GII  >500 gc/g | 33 | 3 4\.0e\-09 |
 
-## Virus concentration sig diff Organisations
-Kruskal-Wallis chi-squared is the statistic
-correlate kendall
+`r table_nums('tab_11')`
 
-## Virus concentration sig diff Season
-Kruskal-Wallis chi-squared is the statistic
-correlate kendall
-
-## Virus concentration sig diff Season and Treatment
-Kruskal-Wallis chi-squared is the statistic
-
-## K mode Cluster Analysis
-Gower distance
-PA vs EP
-clustering results
-
-## Factor analysis for mixed data,
-PCA for quantitative data and MCA for qualtiative data. Takes into account both quantitative and qualitative variables
-Gower distance
-
-```{r lnormfit,fig.cap='prevalence production area',echo=FALSE}
-img_path <- here('figures','llog_ICENReg_sav.png')
-knitr::include_graphics(img_path)
-```
-
-
-# Discussion
-Canales et al., 2018 applied censoring to log normally distributed enterovirus water surveillance data. Data sets were simulated to present various levels of censoring from low 10\% to severe at 90\%. They found that multiple imputation of data using the fitdistRplus package provided lowest biases and RMSEs and in the context of QMRA, captured infection risk even in datasets with severe censoring [@canales_methods_2018]. Pouillot et al., 2015 assessed the impact of traditional substitution and censored approaches for data below the limit of quantification or above the level of enumeration for norovirus GI and GII male specific coliphages. Substitution or removal of LOQ values introduces bias into the interference process. Censored data approaches provided provided more accurate estimates though the impact of censoring may reduce power in the statistical analysis [@pouillot_meta-analysis_2015].
+| **virus** | **treatment** | **statistic** | **p.value** | **parameter** | **method** |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| NoV\_GI | EP | 12\.6 | 0\.0278 | 5 | Kruskal\-Wallis rank sum test |
+| NoV\_GI | PA | 18\.8 | 0\.000841 | 4 | Kruskal\-Wallis rank sum test |
+| NoV\_GII | EP | 25\.5 | 0\.00011 | 5 | Kruskal\-Wallis rank sum test |
+| NoV\_GII | PA | 19\.6 | 0\.000599 | 4 | Kruskal\-Wallis rank sum test |
+| SaV | EP | 2\.15 | 0\.828 | 5 | Kruskal\-Wallis rank sum test |
+| SaV | PA | 10\.3 | 0\.0358 | 4 | Kruskal\-Wallis rank sum test |
 
 
-
-# References
-
-
+`r table_nums('tab_12')`
+| **variable** | **treatment** | **statistic** | **p.value** | **parameter** | **method** |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| NoV\_GI | EP | 69\.2 | 6\.46E\-15 | 3 | Kruskal\-Wallis rank sum test |
+| NoV\_GI | PA | 50\.8 | 5\.38E\-11 | 3 | Kruskal\-Wallis rank sum test |
+| NoV\_GII | EP | 66\.3 | 2\.64E\-14 | 3 | Kruskal\-Wallis rank sum test |
+| NoV\_GII | PA | 67\.2 | 1\.72E\-14 | 3 | Kruskal\-Wallis rank sum test |
+| SaV | EP | 26\.6 | 7\.27E\-06 | 6 | Kruskal\-Wallis rank sum test |
+| SaV | PA | 48\.4 | 1\.77E\-10 | 3 | Kruskal\-Wallis rank sum test |
