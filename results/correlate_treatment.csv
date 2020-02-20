@@ -1,11 +1,12 @@
 [[1]]
 # A tibble: 6 x 7
-  rowname   NoV_GI_1 NoV_GI_0 NoV_GII_1 NoV_GII_0  SaV_1  SaV_0
-  <chr>        <dbl>    <dbl>     <dbl>     <dbl>  <dbl>  <dbl>
-1 NoV_GI_1     1       NA         0.357    NA      0.335 NA    
-2 NoV_GI_0    NA        1        NA         0.532 NA      0.463
-3 NoV_GII_1    0.357   NA         1        NA      0.275 NA    
-4 NoV_GII_0   NA        0.532    NA         1     NA      0.390
-5 SaV_1        0.335   NA         0.275    NA      1     NA    
-6 SaV_0       NA        0.463    NA         0.390 NA      1    
+  rowname NoV_GI_1 NoV_GI_0 NoV_GII_1 NoV_GII_0  SaV_1
+  <chr>      <dbl>    <dbl>     <dbl>     <dbl>  <dbl>
+1 NoV_GI…    1       NA         0.357    NA      0.335
+2 NoV_GI…   NA        1        NA         0.532 NA    
+3 NoV_GI…    0.357   NA         1        NA      0.275
+4 NoV_GI…   NA        0.532    NA         1     NA    
+5 SaV_1      0.335   NA         0.275    NA      1    
+6 SaV_0     NA        0.463    NA         0.390 NA    
+# … with 1 more variable: SaV_0 <dbl>
 

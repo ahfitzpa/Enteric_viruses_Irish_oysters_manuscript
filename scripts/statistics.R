@@ -47,10 +47,12 @@ ggsave('figures/trendsvirus.png')
 library("ggpubr")
 ggboxplot(clean, x = "treatment", y = "right", 
           color = "treatment", 
-          ylab = "valuet", xlab = "treatment") + 
+          ylab = "genome copies/g", xlab = "treatment") + 
   ggsci::scale_color_nejm()  + 
   ggsci::scale_fill_nejm()+
   theme_minimal()+
+  stat_compare_means (group.by = 'treatment', method= 'wilcox.test',
+                      paired =FALSE, label= 'p.signif')+
   facet_grid(~variable, scales = 'free')
 ggsave('figures/EPPA.png', width=4, height=4)
 
@@ -77,13 +79,15 @@ sink()
 
 # compare organisation and virus. 
 # Are there signficant differences
-ggboxplot(PA, x = "organisation", y = "right", 
+ggboxplot(clean, x = "organisation", y = "right", 
           color ="organisation", 
-          ylab = "value", xlab = "organisation") + 
+          ylab = "genome copies/g", xlab = "shellfisheries") + 
   ggsci::scale_color_nejm()  + 
   ggsci::scale_fill_nejm()+
   theme_minimal()+
-  facet_grid( variable~., scales = 'free')
+  theme(legend.position = 'none')+
+  facet_grid(variable~treatment, scales = 'free')+
+  
 ggsave('figures/organisationtrends.png')
 
 # Production area organisations. Are viral levels sig dif at each production area
@@ -113,10 +117,12 @@ clean_seasonal <- clean %>%
 # compare seasonal impact on  three viruses in a boxplot
 ggboxplot(clean_seasonal, x = "season", y = 'right', 
           color = "season", 
-          ylab = "value", xlab = "season") + 
+          ylab = "genome copies/g", xlab = "season") + 
   ggsci::scale_color_nejm()  + 
   ggsci::scale_fill_nejm()+
   theme_minimal()+
+  stat_compare_means (group.by = 'season', method= 'kruskal.test',
+                      paired =FALSE, label= 'p.signif')+
   facet_grid(~treatment~ variable, scales = 'free')
 ggsave('figures/seasonaltrend.png')
 
@@ -354,7 +360,10 @@ ggarrange(plots_clusters[[6]],  plots_clusters[[5]], plots_clusters[[4]],
           common.legend = TRUE, legend = 'bottom')
 
 #save cluster of 7 as recommnded from checking optimum clustering
-visualise_tsne_obj(k7_pam_fit)
+kmode7 <- visualise_tsne_obj(k7_pam_fit)
+kmodeoutput<-  readxl::read_excel('results/kmode-edited.xlsx')
+tablekmode <-   ggtexttable(kmodeoutput, rows = NULL, theme =  ttheme('classic'))
+ggarrange(tablekmode, kmode7,ncol=1, nrow = 2, heights = c(0.2, 0.8))
 ggsave('figures/kmode.png')
 
 name_vector  <- c('c1','c2', 'c3', 'c4', 'c5', 'c6', 'c7')
