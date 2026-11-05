@@ -1,0 +1,217 @@
+\documentclass[pdflatex,sn-basic]{sn-jnl}% Springer Nature template (author-year); download sn-jnl.cls and sn-basic.bst from the Springer Nature LaTeX author support page
+
+\usepackage{graphicx}%
+\usepackage{multirow}%
+\usepackage{amsmath,amssymb,amsfonts}%
+\usepackage{textcomp}%
+\usepackage{booktabs}%
+\usepackage{xcolor}%
+\usepackage{url}%
+
+\begin{document}
+
+\title[Enteric viruses in Irish oysters]{Enteric viruses in Irish oysters: the interplay of treatment, geographical location and seasonality}
+
+\author*[1]{\fnm{Amy H.} \sur{Fitzpatrick}}\email{\textcolor{red}{corresponding author email}}
+\author[2]{\fnm{Agnieszka} \sur{Rupnik}}
+\author[2]{\fnm{Leon} \sur{Devilly}}
+\author[2]{\fnm{James} \sur{Fahy}}
+\author[2]{\fnm{William} \sur{Dor\'e}}
+\author[2]{\fnm{Sin\'ead} \sur{Keaveney}}
+
+\affil*[1]{\orgdiv{School of Veterinary Medicine}, \orgname{University College Dublin}, \orgaddress{\city{Dublin}, \country{Ireland}}}
+\affil[2]{\orgname{\textcolor{red}{Affiliations to be confirmed (draft authors are associated with the Marine Institute, Rinville, Oranmore, Co. Galway, Ireland)}}}
+
+\abstract{Norovirus (NoV) is the leading cause of shellfish-associated viral gastroenteritis, but the occurrence of other enteric viruses in Irish shellfish is poorly characterised. Between April 2017 and March 2018, oysters were sampled from production areas (PA) and end-product (EP) batches at seven Irish shellfisheries and tested by reverse transcription quantitative PCR (RT-qPCR), following ISO 15216-1:2017, for NoV genogroups I and II (GI, GII), sapovirus (SaV) and hepatitis A virus (HAV). NoV GI, NoV GII and SaV were detected throughout the year, with a clear seasonal pattern and the highest concentrations in January and February. HAV was not detected. Most positive results were below the limit of quantification, particularly for SaV and in EP samples. Concentrations of all three viruses were significantly lower in EP than in PA samples (Wilcoxon rank sum test, \textit{p} < 10\textsuperscript{$-$7}), supporting the effectiveness of current relaying and depuration practices. Concentrations varied between shellfisheries for NoV GI and GII, and differed significantly between seasons for every virus and sample type. Correlations between viruses were positive but weak to moderate, and multivariate analysis clearly separated PA from EP samples. To our knowledge, this is the first quantitative survey of SaV in shellfish in Ireland. Our findings highlight the value of including viruses other than NoV in shellfish surveillance and of using season and production area to inform risk management.}
+
+\keywords{norovirus, sapovirus, hepatitis A virus, oysters, depuration, seasonality}
+
+\maketitle
+
+\section{Introduction}
+
+Norovirus (NoV) and sapovirus (SaV) are members of the family \textit{Caliciviridae}. They are small, non-enveloped, icosahedral viruses with genomes of approximately 7.7 kb and 7.5 kb, respectively, and cause both outbreaks and sporadic cases of human gastroenteritis in all age groups. NoV is divided into eight genogroups (GI--GVIII), of which GI, GII and GIV infect humans, with over 33 known genotypes. SaV is divided into at least five genogroups based on the complete capsid protein sequence (VP1), of which GI, GII, GIV and GV infect humans. NoV, and to a lesser extent SaV, are excreted in high numbers in the faeces of infected people and are therefore commonly present in wastewater influent and effluent.
+
+SaV has been confirmed as the causative agent of foodborne gastroenteritis in outbreaks involving contamination by food handlers, shellfish, suspected airborne contamination of food and a variety of salad vegetables. In most SaV outbreaks, other viruses were detected alongside SaV in both faecal samples and the suspected food source \citep{gallimore2005,gomes2007,iizuka2010,jalava2018,nakagawaokamoto2009,wang2018,yamashita2010}.
+
+Oysters and other bivalve shellfish are filter feeders that strain particles and small organisms from water by circulating it through their digestive system. When harvested close to wastewater outfalls or in areas affected by human and agricultural activity, shellfish can accumulate a variety of enteric viruses and bacteria \citep{iaconelli2015,krog2014,maalouf2010,schaeffer2018}. NoV can bind to specific histo-blood group antigens (HBGAs) in the digestive tissue of oysters, whereas SaV does not appear to use a specific binding mechanism in shellfish \citep{maalouf2011,shiratohorikoshi2007}. At the time of sampling, bivalve mollusc harvesting areas were regulated under Regulation (EC) No 854/2004, and classification of harvesting areas was based on \textit{Escherichia coli} monitoring (Class A, B or C). Class A shellfish are deemed ready for the market; Class B shellfish must be relayed, depurated or cooked before release; and Class C shellfish must be relayed for a long period or sufficiently cooked \citep{europeanparliamentandcouncil2004}. In Ireland, shellfish from Class B areas typically undergo depuration to remove \textit{E. coli} and enteric viruses such as NoV and SaV \citep{dore1995,dore2003,rupnik2018}.
+
+Previous surveillance and risk-intervention projects in Ireland \citep{flannery2013,rajkonenow2013,rupnik2018,rupnik2021,keaveney2022} have quantified and characterised NoV in wastewater and shellfish and demonstrated the effectiveness of interventions such as depuration. However, the prevalence of other enteric viruses in Irish shellfish is largely unknown, owing to a lack of surveillance studies and the recent recognition of these viruses as enteric pathogens in the Irish population.
+
+The aims of this study were therefore to determine the prevalence and concentration of NoV GI, NoV GII, SaV and hepatitis A virus (HAV) in oysters from seven Irish shellfisheries; to determine whether current intervention measures used by shellfisheries are sufficient; to ascertain whether the concentrations of these viruses are correlated; and to assess whether season affects their prevalence and concentration.
+
+\section{Materials and methods}
+
+\subsection{Oyster sampling}
+
+Between April 2017 and March 2018, oysters were sampled from production areas (PA) and from end-product (EP) batches at seven shellfisheries located in geographically dispersed bays in Ireland. Sampling frequency varied through the year, with more samples submitted during periods of high NoV prevalence in oysters and during transitional periods when prevalence was decreasing. This bias was addressed by limiting submissions to two per month per treatment group. Two shellfisheries submitted EP samples only, one submitted PA samples only, and four submitted both PA and EP samples. Not all EP samples had been depurated, as some oysters were harvested from Class A production sites with a history of low NoV prevalence, where levels above the limit of quantification for NoV GI and GII (100 genome copies per gram (gc/g)) were rarely detected. In total, 428 samples were tested (230 EP and 198 PA).
+
+\subsection{Sample preparation and RNA extraction}
+
+Oyster preparation, virus extraction and viral RNA extraction followed ISO 15216-1:2017 \citep{iso2017}. Oysters were cleaned with potable water before shucking. For each sample, at least ten oysters were shucked and the digestive tract (DT) was dissected from each whole oyster; a minimum of 2 g of DT was required. The DT was finely chopped with a sterile razor blade. Two grams of DT were spiked with 10 \textmu{}l of the internal process control (IPC) virus (Mengo virus strain MC0) to assess virus extraction efficiency \citep{costafreda2006} and treated with 2 ml of proteinase K (100 \textmu{}g ml\textsuperscript{$-$1}). Samples were incubated at 37 \textdegree{}C for 60 min with shaking at 150 rpm, followed by 15 min at 60 \textdegree{}C. After centrifugation at 3000 $\times$ \textit{g} for 5 min, supernatants were retained and stored at $-$80 \textdegree{}C until RNA extraction.
+
+RNA was extracted from 500 \textmu{}l of DT supernatant using NucliSENS\textregistered{} magnetic extraction reagents and the NucliSENS\textregistered{} miniMAG\textregistered{} platform (bioMérieux) and eluted in 100 \textmu{}l of elution buffer. Extracts were stored at $-$80 \textdegree{}C until reverse transcription quantitative PCR (RT-qPCR) analysis. RNA was also extracted from 10 \textmu{}l of the IPC virus to evaluate extraction efficiency. A single negative extraction control (water only) was processed alongside the oyster samples.
+
+\subsection{Detection of enteric viruses by one-step RT-qPCR}
+
+Real-time RT-qPCR was performed on an Applied Biosystems 7500 instrument (Applied Biosystems, Foster City, CA) or a LightCycler\textregistered{} 96 System (Roche) using the RNA UltraSense one-step RT-qPCR system (Invitrogen).
+
+\textit{NoV GI and GII.} Each reaction contained 5 \textmu{}l of extracted RNA and 20 \textmu{}l of reaction mix (500 nM forward primer, 900 nM reverse primer, 250 nM sequence-specific probe, 1$\times$ 6-carboxy-X-rhodamine (ROX) reference dye and 1.25 \textmu{}l of enzyme mix). NoV GI was detected with primers QNIF4 \citep{dasilva2007} and NV1LCR \citep{svraka2007} and probe TM9 \citep{hoehne2006}. NoV GII was detected with primers QNIF2 and COG2R \citep{kageyama2003} and probe QNIFS \citep{loisy2005}. The IPC assay used primers Mengo110 and Mengo209 and probe Mengo147 (\textcolor{red}{Costafreda et al. 2006; ISO 15216-1:2017 -- replaces Pinto et al. 1999, which is a faecal streptococci paper; please confirm}). Extraction efficiency was assessed by comparing the quantification cycle (Cq) of the IPC-spiked sample with a standard curve of log dilutions of RNA extracted from 10 \textmu{}l of Mengo virus, and expressed as a percentage. Samples with an extraction efficiency greater than 1\% were accepted for inclusion (ISO 15216-1:2017).
+
+\textit{SaV.} Each reaction contained 5 \textmu{}l of extracted RNA and 20 \textmu{}l of reaction mix (400 nM forward primers, 400 nM reverse primer, 200 nM sequence-specific probes, 1$\times$ ROX reference dye and 1.25 \textmu{}l of enzyme mix). Primers SaV124F, SaV1F, SaV5F and SaV1245R and probes SaV124TP and SaV5TP were used \citep{oka2006}. The 96-well optical plate was incubated at 55 \textdegree{}C for 60 min and 95 \textdegree{}C for 5 min, followed by 45 cycles of 94 \textdegree{}C for 15 s and 60 \textdegree{}C for 1 min.
+
+\textit{HAV.} Each reaction contained 5 \textmu{}l of extracted RNA and 20 \textmu{}l of reaction mix (600 nM primers, 250 nM probe, 1$\times$ ROX reference dye and 1.25 \textmu{}l of enzyme mix). Primers HAV240 and HAV68 and probe HAV150 were used \citep{costafreda2006}. The plate was incubated at 50 \textdegree{}C for 60 min and 95 \textdegree{}C for 10 min, followed by 45 cycles of 95 \textdegree{}C for 15 s and 60 \textdegree{}C for 1 min, with 1 min at 70 \textdegree{}C for extension.
+
+All samples were analysed in duplicate. SaV and HAV were first tested using a qualitative reverse transcription PCR (RT-PCR) that included a negative extraction control, a non-template (water) control and a PCR positive control to control for cross-contamination. Extraction efficiency was assessed as part of routine NoV testing at the Marine Institute; the HAV and SaV assays and the IPC assay were therefore run on separate RT-qPCR runs under different cycling conditions. All samples that tested positive with suitable extraction efficiency were analysed in duplicate on a plate containing a log dilution series of SaV plasmids (1 $\times$ 10\textsuperscript{0} to 1 $\times$ 10\textsuperscript{5} copies \textmu{}l\textsuperscript{$-$1}), alongside the controls described above. RNA copy numbers in positive samples were determined by comparing Cq values to the standard curve, adjusted for the volume of sample analysed, and expressed as virus genome copies per gram of DT.
+
+\subsection{Data analysis}
+
+All analyses were conducted in R \citep{rcoreteam2013} \textcolor{red}{update to the version used}. Samples were included in the statistical analysis only if they met the following criteria:
+
+\begin{itemize}
+\item date sampled and date received recorded;
+\item temperature on receipt below 15 \textdegree{}C;
+\item clearly identified as PA or EP;
+\item no more than two samples per shellfish company per week in winter and four per month in summer;
+\item RT-PCR results for NoV GI, NoV GII, HAV and SaV meeting quality criteria (IPC extraction efficiency and absence of RNA inhibition).
+\end{itemize}
+
+A large proportion of concentrations were below the limit of quantification (LOQ) or the limit of detection (LOD) and the data are therefore left-censored. Substitution of a fixed value for censored results is known to bias summary statistics \citep{helsel2006}, but it is simple to implement, easy to interpret and yields conservative estimates when applied in risk assessment, as in the exposure assessments of the European Food Safety Authority (EFSA; \citealp{europeanfoodsafetyauthority2010,europeanfoodsafetyauthority2019}). The EFSA European baseline survey of NoV in oysters found that LOQ/LOD substitution substantially altered the proportion of results exceeding the LOQ when many results were close to the LOQ, but had little effect when most results exceeded it \citep{europeanfoodsafetyauthority2019}. Positive results below the LOQ were assigned half of the LOQ (50 gc/g for NoV and 81.5 gc/g for SaV), in line with previous publications, and negative results were assigned a value of zero.
+
+Base R functions were used to calculate summary statistics and to perform the Shapiro-Wilk normality test, the Wilcoxon rank sum test, the Kruskal-Wallis rank sum test and one-sided two-sample tests for equality of proportions (chi-squared with continuity correction). Kendall rank correlation coefficients were calculated with the \textit{corrr} package \citep{kuhn2020}. Samples were clustered by partitioning around medoids (PAM) on a Gower distance matrix using the \textit{cluster} package \citep{maechler2019}, choosing the number of clusters by average silhouette width and visualising the clusters with t-distributed stochastic neighbour embedding (t-SNE; \citealp{vandermaaten2008}; \citealp{krijthe2015}). Factor analysis of mixed data (FAMD) was performed using \textit{FactoMineR} \citep{le2008}, and \textit{factoextra} was used to plot the FAMD results \citep{kassambara2019}. Samples were assigned to the season in which they were received: spring (February--April), summer (May--July), autumn (August--October) and winter (November--January).
+
+\section{Results}
+
+The overall trend in viral RNA concentrations (gc/g) for the three viruses is shown in Fig.~\ref{fig1}A--C. There was a clear seasonal trend, with the monthly mean concentrations of NoV GI, NoV GII and SaV all peaking in January 2018 and remaining elevated in February. No samples tested positive for HAV.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{figures/Fig1.png}
+\caption{Concentrations (gc/g) of (A) NoV GI, (B) NoV GII and (C) SaV RNA in oysters from production areas (PA, blue) and end-product (EP, red) batches. Lines and shaded areas show the mean concentration of all samples received on each sampling date, April 2017 to March 2018}\label{fig1}
+\end{figure}
+
+\subsection{Degree of censoring}
+
+The LOQ and LOD for each assay are given in Table~\ref{tab1}. For SaV, samples that tested positive in the qualitative assay but negative in the quantitative assay were treated as censored (\textit{n} = 84 of 140 SaV-positive samples); those at or below $\frac{1}{2}$ LOQ (\textit{n} = 70) were assigned a value of 81.5 gc/g and the remainder retained their measured values.
+
+\begin{table}[!ht]
+\caption{Limits of quantification (LOQ) and detection (LOD) (gc/g)}\label{tab1}
+\centering
+\begin{tabular}{lcc}
+\toprule
+Virus & LOQ & LOD \\
+\midrule
+NoV GI & 100 & 20 \\
+NoV GII & 100 & 20 \\
+SaV & 163 & 143 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The proportion of positive results below the LOQ was highest in EP samples for all three viruses, and highest overall for SaV (Table~\ref{tab2}).
+
+\begin{table}[!ht]
+\caption{Percentage of censored results (below LOQ or LOD) in the 2017--2018 shellfish survey}\label{tab2}
+\centering
+\begin{tabular}{lccc}
+\toprule
+Sample type & NoV GI & NoV GII & SaV \\
+\midrule
+All samples & 71.72 & 74.06 & 86.91 \\
+PA & 59.59 & 58.08 & 79.79 \\
+EP & 82.17 & 87.82 & 93.04 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Summary statistics}
+
+The prevalence of enteric viruses in oysters varied considerably through the year (Fig.~\ref{fig2}). Monthly prevalence is shown in Fig.~\ref{fig2}A--C, and the maximum (solid lines) and mean (dotted lines) viral RNA concentration (gc/g) detected in each month in Fig.~\ref{fig2}D--F. Despite the high prevalence, most detected concentrations were below the LOQ, and the means were strongly skewed by individual samples, reflecting the underlying distribution of the data.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{figures/Fig2.png}
+\caption{(A--C) Monthly prevalence of NoV GI, NoV GII and SaV, shown as the proportion of positive samples in EP (red bars) and PA (blue bars) oysters. (D--F) Monthly maximum (solid lines) and mean (dotted lines) concentrations (gc/g) of NoV GI, NoV GII and SaV in EP (red) and PA (blue) oysters}\label{fig2}
+\end{figure}
+
+\subsection{Comparison of PA and EP samples}
+
+Virus concentrations were not normally distributed for any of the three viruses (Shapiro-Wilk test, \textit{p} < 2 $\times$ 10\textsuperscript{$-$16}), so the Wilcoxon rank sum test was used to compare concentrations in PA and EP samples (Fig.~\ref{fig3}A). Concentrations differed significantly between PA and EP samples for all three viruses: NoV GI, \textit{W} = 29494.5, \textit{p} = 5.2 $\times$ 10\textsuperscript{$-$8}; NoV GII, \textit{W} = 32610, \textit{p} = 2.2 $\times$ 10\textsuperscript{$-$16}; and SaV, \textit{W} = 28485, \textit{p} = 7.1 $\times$ 10\textsuperscript{$-$8}.
+
+Kendall rank correlation coefficients between viruses within each sample type were positive but weak to moderate: $\tau$ ranged from 0.28 to 0.53. The strongest correlation was between NoV GI and NoV GII in PA samples ($\tau$ = 0.53); in PA samples SaV correlated with NoV GI ($\tau$ = 0.46) and NoV GII ($\tau$ = 0.39), and in EP samples with NoV GI ($\tau$ = 0.34) and NoV GII ($\tau$ = 0.28).
+
+A one-sided test for equality of proportions was used to compare the proportion of positive samples, and the proportion of samples above 250 gc/g and above 500 gc/g, between PA and EP samples. For all three viruses and under all three conditions, PA samples were significantly more likely than EP samples to be positive or to exceed the threshold (all \textit{p} $\leq$ 0.0062).
+
+\subsection{Variation between shellfisheries}
+
+The Kruskal-Wallis rank sum test was used to compare viral RNA concentrations in PA and EP samples across shellfisheries (Fig.~\ref{fig3}B--D). Concentrations varied significantly between shellfisheries for NoV GI in PA samples (\textit{p} = 8.41 $\times$ 10\textsuperscript{$-$4}), NoV GII in PA samples (\textit{p} = 5.99 $\times$ 10\textsuperscript{$-$4}) and NoV GII in EP samples (\textit{p} = 1.10 $\times$ 10\textsuperscript{$-$4}). Evidence of variation was weaker for NoV GI in EP samples (\textit{p} = 0.028) and SaV in PA samples (\textit{p} = 0.036), and absent for SaV in EP samples (\textit{p} = 0.83).
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{figures/Fig3.png}
+\caption{Concentrations (gc/g) of viral RNA in EP (red) and PA (blue) oysters. (A) NoV GI, NoV GII and SaV by sample type; $\ast$$\ast$$\ast$$\ast$ \textit{p} < 0.0001 (Wilcoxon rank sum test). (B) NoV GI, (C) NoV GII and (D) SaV in oysters from each of the seven shellfisheries (numbered 1--7). Boxes show the median (horizontal line) and interquartile range, whiskers extend to 1.5 times the interquartile range, circles are outliers and the y-axes use a symmetric log scale}\label{fig3}
+\end{figure}
+
+\subsection{Seasonal variation}
+
+The Kruskal-Wallis rank sum test also showed that season had a strong effect on viral RNA concentrations for every virus and sample type (Fig.~\ref{fig4}; all \textit{p} $\leq$ 7.3 $\times$ 10\textsuperscript{$-$6}).
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{figures/Fig4.png}
+\caption{Concentrations (gc/g) of (A) NoV GI, (B) NoV GII and (C) SaV RNA in EP (red) and PA (blue) oysters by season of receipt (spring, February--April; summer, May--July; autumn, August--October; winter, November--January). Boxes, whiskers, circles and axes are as described for Fig.~\ref{fig3}}\label{fig4}
+\end{figure}
+
+\subsection{Cluster analysis and factor analysis of mixed data}
+
+Samples were clustered by partitioning around medoids (PAM), which assigns each sample to the nearest of \textit{k} representative samples (medoids). Dissimilarity between samples was calculated using a Gower distance matrix, which accommodates the mixture of categorical variables (sample type, shellfishery, season) and continuous variables (virus concentrations), and is the average of the partial dissimilarities across variables. Seven clusters gave the highest average silhouette width, and a combination of treatment and season was the most important factor determining cluster membership (Fig.~\ref{fig5}A). For example, cluster 7 comprised mainly PA samples from winter and cluster 2 mainly PA samples from spring. The table within the figure shows the most frequent level of each factor in each cluster.
+
+FAMD acts as a principal component analysis (PCA) for quantitative variables and as a multiple correspondence analysis (MCA) for qualitative variables. With treatment (PA or EP) as the factor of interest, the two groups were clearly distinct, with outliers among the PA samples and only slight overlap between groups (Fig.~\ref{fig5}B). Season and shellfishery separated samples less strongly (data not shown).
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{figures/Fig5.png}
+\caption{(A) Partitioning around medoids (PAM) clustering of samples on a Gower distance matrix, visualised by t-distributed stochastic neighbour embedding (t-SNE). Each point is a sample coloured by cluster (1--7), and the table gives the most frequent shellfishery, treatment (EP or PA) and season in each cluster. (B) Factor analysis of mixed data (FAMD) biplot of samples (points) coloured by sample type, EP (red) and PA (blue), with an ellipse around each group}\label{fig5}
+\end{figure}
+
+\section{Discussion}
+
+This is the first study in the Republic of Ireland to measure both the prevalence and the concentration of SaV in shellfish. SaV prevalence was 45.45\% in PA oysters and 21.74\% in EP oysters. The PA prevalence is similar to the 37.5\% (33.3--46.6\% by site) reported from Galicia, Spain \citep{varela2016}. Further studies in Galicia found prevalences of 21.8\% in the Ría de Vigo and 14.4\% in the Ría de Ares-Betanzos, in mussels, Manila and carpet-shell clams and cockles from production areas \citep{romalde2018,varela2016}. Although prevalence in the present survey was higher than in those studies, the maximum concentrations reported from Galicia were far higher than the maximum detected here (1.72 $\times$ 10\textsuperscript{3} gc/g). SaV prevalence was also strongly seasonal, with more positive samples in winter, particularly in January and February, similar to the October--March peak in previous monitoring studies \citep{varela2016,varela2019}. \citet{fusco2017} tested \textit{Mytilus galloprovincialis} from Class A and B harvesting areas over two years and found a SaV prevalence of 19\%, with a slightly stronger correlation between SaV and NoV GII than NoV GI. In the present study, SaV correlated slightly more strongly with NoV GI than with NoV GII. More recently, \citet{dirks2025} screened market-ready Pacific oysters in the Netherlands by hybridisation-capture metagenomics and detected SaV in 30\% of samples and NoV in 44\%; follow-up reverse transcription digital PCR (RT-dPCR) showed that genome copy numbers in these batches were low, which echoes the low SaV concentrations we observed in Irish oysters. NoV also remains the most commonly detected enteric virus in other recent European surveys of farmed bivalves, for example in oysters and mussels from a farming area in Liguria, Italy, where 32.7\% of 168 samples were positive \citep{battistini2025}. \citet{farkas2018} studied the temporal variation of enteric viruses in wastewater, surface water, sediment and shellfish and detected no SaV in shellfish, despite 27\% of influent and 10\% of effluent samples testing positive, suggesting that SaV is less persistent in the environment than other caliciviruses such as NoV.
+
+Many other studies have monitored the prevalence, concentration and genotypic variation of SaV in wastewater and in clinical settings. Wastewater studies in Japan and the USA found little seasonal effect on SaV prevalence, whereas studies in Italy and Canada found a strong seasonal effect \citep{kaas2018,mancini2018,pang2019,thongprachum2018}. Concentrations in wastewater vary widely and in one case exceeded those of NoV GI or GII, although this appeared to be site specific \citep{hata2018}. Seasonality was attributed to heavier rainfall causing wastewater overflows. Prevalence in wastewater ranged from 13\% to 92\% across studies sampling influent and effluent \citep{hata2018,kitajima2014,kitajima2018}. Genotyping studies found seasonal trends in genotype distribution and a predominance of genogroup I SaV, similar to clinical cases \citep{kitajima2010,mancini2018}.
+
+In clinical settings, SaV is most common in children aged 6 months to 2 years, declines in older age groups and increases again in people over 60 \citep{mann2019,varela2019,xue2018}. Reported prevalence varies widely, partly because of differences in study design such as the exclusion of asymptomatic or healthy individuals: 15.64\% \citep{varela2019}, 10\% \citep{gelaw2019}, 2.0--8.8\% in Germany \citep{mann2019}, 1.93\% \citep{xue2018} and 1.9\% \citep{supadej2018}. A common feature of recent clinical surveillance is the frequency of coinfection with other viral or bacterial agents \citep{gelaw2019,supadej2018,varela2019}. Coinfection may reduce viral shedding through competition within the host, which could partly explain the low SaV concentrations but persistent prevalence we observed in winter and spring. Insufficient wastewater treatment capacity and ineffective viral removal also contribute to viral loads in the marine environment. Seasonality was likewise important in clinical settings, with most cases detected in winter and early spring or during rainy seasons, mirroring the seasonal pattern of environmental SaV. In this study, season significantly affected concentrations of all viruses, and NoV GII in particular.
+
+EP samples contained significantly lower concentrations of all three viruses and were far less likely to be positive than PA samples, which supports current intervention practices at shellfisheries in Ireland and previous work on relaying and depuration \citep{rupnik2018,rupnik2021}. In commercial depuration trials in Ireland, NoV GII was reduced by about 85\% on average and NoV GI by about 63\%, reductions were greater at higher water temperatures, and oysters that started above 1000 gc/g were much less likely to fall below the LOQ \citep{rupnik2021}. This fits with the larger difference between PA and EP samples that we saw for NoV GII than for NoV GI. Reduction of NoV during depuration is, however, slow and depends on seawater temperature \citep{leguyader2025}, so the residual SaV and NoV we detected in some EP samples is not unexpected. The difference between PA and EP samples was greatest for NoV GII, followed by NoV GI and SaV. The relatively high prevalence but low concentration of SaV in PA oysters suggests that current wastewater treatment practices reduce viral loads in effluent, while SaV and NoV GI and GII remain widespread in the human population during winter and early spring. As in surface water surveillance in Canada and Japan \citep{kitajima2010,pang2019}, production area was an important factor, with some sites showing much higher SaV prevalence and maximum concentrations, probably reflecting poor wastewater treatment in the local area.
+
+Season affected both the prevalence and the concentration of all three viruses, with the highest concentrations in January and February. Irish surveillance has also shown that NoV prevalence and concentrations in production areas fell markedly in winter 2020--2021, when coronavirus disease 2019 (COVID-19) nonpharmaceutical interventions reduced community transmission \citep{keaveney2022}, which reinforces the link between circulation in the human population and contamination of shellfish. Awareness of adverse weather conditions can help shellfisheries to make more informed risk management decisions. Concentration data of this kind can also feed into quantitative risk assessment. \citet{hunt2023} developed a Monte Carlo model that converts an ISO 15216-1 result into the number of NoV copies in a serving of oysters, and found that the test concentration and serving size were the strongest drivers of exposure. Seasonality and depuration were not included in that model, so the seasonal and between-shellfishery variation reported here, and the equivalent data for SaV, could help to extend it. Future work should identify the specific elements of seasonality that drive viral concentration and prevalence, in the way that short-term prediction models have been developed for \textit{E. coli} \citep{schmidt2018}.
+
+This study has some limitations. Most results for SaV, and for EP samples generally, were below the LOQ, and substituting half the LOQ for censored values may bias estimates of means and variances; rank-based comparisons are less sensitive to this, but the summary statistics should be interpreted with caution. Quantification of SaV was run under different cycling conditions and on separate runs from NoV and the process control. The survey covered a single year, and sampling effort varied between shellfisheries and sample types.
+
+\section{Conclusions}
+
+SaV, like NoV, was frequently detected in Irish oysters, with a marked mid-winter peak, but at low concentrations, and HAV was not detected. EP oysters contained significantly lower concentrations of all viruses than PA oysters, supporting the effectiveness of current relaying and depuration practices. Because virus concentrations varied between shellfisheries and seasons, surveillance and risk management should take account of both production area and time of year, and should consider viruses other than NoV.
+
+\section*{Statements and Declarations}
+
+\bmhead{Funding}
+This work was funded by the Department of Agriculture, Food and the Marine (DAFM) under the FOVIRA project. \textcolor{red}{add grant reference number}
+
+\bmhead{Competing interests}
+The authors declare that they have no competing interests. \textcolor{red}{confirm}
+
+\bmhead{Ethics approval}
+\textcolor{red}{to be completed -- oysters are invertebrates; state that no ethical approval was required, if correct}
+
+\bmhead{Data availability}
+The data and analysis code that support the findings of this study are available at \url{https://github.com/ahfitzpa/SaV}. The data sets are also deposited on Zenodo \textcolor{red}{add DOI; make the GitHub repository public on submission}.
+
+\bmhead{Author contributions}
+All authors contributed to the study conception and design. Material preparation, data collection and analysis were performed by \textcolor{red}{full names}. The first draft of the manuscript was written by \textcolor{red}{full name} and all authors commented on previous versions of the manuscript. All authors read and approved the final manuscript.
+
+\bmhead{Acknowledgements}
+\textcolor{red}{to be completed -- e.g. participating shellfisheries and Marine Institute laboratory staff}
+
+\bibliography{oysters_fev}%
+
+\end{document}
