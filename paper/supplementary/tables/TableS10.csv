@@ -1,0 +1,10 @@
+Samples,Viruses,Kendall tau,p
+All,NoV GI vs NoV GII,0.49,<0.0001
+All,NoV GI vs SaV,0.43,<0.0001
+All,NoV GII vs SaV,0.38,<0.0001
+EP,NoV GI vs NoV GII,0.36,<0.0001
+EP,NoV GI vs SaV,0.34,<0.0001
+EP,NoV GII vs SaV,0.28,<0.0001
+PA,NoV GI vs NoV GII,0.53,<0.0001
+PA,NoV GI vs SaV,0.46,<0.0001
+PA,NoV GII vs SaV,0.39,<0.0001

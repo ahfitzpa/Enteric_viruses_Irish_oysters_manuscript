@@ -1,0 +1,13 @@
+Factor,Virus,Sample type,Chi-squared,df,p
+Shellfishery,NoV GI,EP,12.57,5,0.028
+Shellfishery,NoV GI,PA,18.85,4,8.4e-04
+Shellfishery,NoV GII,EP,25.54,5,1.1e-04
+Shellfishery,NoV GII,PA,19.60,4,6.0e-04
+Shellfishery,SaV,EP,2.15,5,0.828
+Shellfishery,SaV,PA,10.29,4,0.036
+Season,NoV GI,EP,69.16,3,<0.0001
+Season,NoV GI,PA,50.81,3,<0.0001
+Season,NoV GII,EP,66.30,3,<0.0001
+Season,NoV GII,PA,67.17,3,<0.0001
+Season,SaV,EP,26.56,3,<0.0001
+Season,SaV,PA,48.38,3,<0.0001
