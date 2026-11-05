@@ -137,7 +137,7 @@ sink()
 # Yes all seasons are significantly different across treatment/virus groups
 
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #  # # # # # # # # # # # # # # # # # # # # 
-# # # # # # # # # # # # # # RANK PROPORTION TESTS # # # # # # # # # # # # # # # # # # # # # # # # # # # # 
+# # # # # # # # # # # # # # PROPORTION TESTS # # # # # # # # # # # # # # # # # # # # # # # # # # # # 
 # Prepare data for analysis proportion tests
 EPtested <- 230
 PAtested <- 198
@@ -174,43 +174,35 @@ clean_prop_500 <- clean_seasonal%>%
   purrr::set_names(listnames)%>%
   lapply(., count,PA>500,EP>500, sort = TRUE )
 
-# Two proportion z test
-# Fisher exact probability test non parametric technique comparing proportions, independent samples
-# x: a vector of counts of successes
-# n: a vector of count trials
+# Two-sample tests for equality of proportions (prop.test: chi-squared with continuity correction)
+# One-sided: is the proportion in production area (PA) samples greater than in end-product (EP) samples?
+# Counts are computed directly from the data. (Previously they were typed in by hand, and some of the
+# NoV GI and GII counts above 250 gc/g were transposed, which gave incorrect p-values.)
+prop_counts <- clean_seasonal %>%
+  group_by(variable, treatment) %>%
+  summarise(n = n(),
+            positive = sum(positive == 1, na.rm = TRUE),
+            gt250 = sum(right > 250, na.rm = TRUE),
+            gt500 = sum(right > 500, na.rm = TRUE),
+            .groups = 'drop')
 
-# OVERALL PREVALENCE RATE
-# SaV observed proportion of positive samples PA is greater than the than EP
-SaV_fisher <- prop.test(x=c(90, 50),  n =c(198, 230), alternative = "greater")
-# GI observed proportion of positive samples PA is greater than the than EP
-GI_fisher <- prop.test(x=c(144, 131),  n =c(198, 230),   alternative = "greater")
-# GII observed proportion of positive samples PA is greater than the than EP
-GII_fisher <- prop.test(x=c( 136, 85),  n =c(198, 230),   alternative = "greater")
+prop_test_PA_EP <- function(virus, column) {
+  pa <- prop_counts %>% filter(variable == virus, treatment == 'PA')
+  ep <- prop_counts %>% filter(variable == virus, treatment == 'EP')
+  prop.test(x = c(pa[[column]], ep[[column]]), n = c(pa$n, ep$n), alternative = 'greater')
+}
 
-# >250 gc/g
-# SaV observed proportion of positive samples >250 gc/g PA is greater than the than EP
-SaV_fisher_250 <- prop.test(x=c(35,12),  n =c(198, 230), alternative = "greater")
-# GI observed proportion of positive samples >250 gc/g PA is greater than the than EP
-GI_fisher_250 <- prop.test(x=c(59,11),  n =c(198, 230),   alternative = "greater")
-# GII observed proportion of positive samples >250 gc/g is greater than the than EP
-GII_fisher_250 <- prop.test(x=c( 35, 12),  n =c(198, 230),   alternative = "greater")
+prop_results <- expand.grid(virus = c('SaV', 'NoV_GI', 'NoV_GII'),
+                            column = c('positive', 'gt250', 'gt500'),
+                            stringsAsFactors = FALSE) %>%
+  mutate(limit = recode(column, positive = 'prevalence', gt250 = '>250 gc/g', gt500 = '>500 gc/g'),
+         test = purrr::map2(virus, column, prop_test_PA_EP),
+         statistic = purrr::map_dbl(test, ~ unname(.x$statistic)),
+         p_value = purrr::map_dbl(test, ~ .x$p.value)) %>%
+  select(virus, limit, statistic, p_value)
 
-# >500 gc/g
-# SaV observed proportion of positive samples >500 gc/g PA is greater than the than EP
-SaV_fisher_500 <- prop.test(x=c(14, 4),  n =c(198, 230), alternative = "greater")
-# GI observed proportion of positive samples >500 gc/g PA is greater than the than EP
-GI_fisher_500 <- prop.test(x=c(17,4),  n =c(198, 230),   alternative = "greater")
-# GII observed proportion of positive samples >500 gc/g PA is greater than the than EP
-GII_fisher_500 <- prop.test(x=c(35,3),  n =c(198, 230),   alternative = "greater")
-
-#save results to file
-sink('results/fisher_prevalence_treatment.csv')
-data.frame(virus=c('SaV', 'SaV', 'SaV', 'NoV GI','NoV GI','NoV GI', 'NoV GII', 'NoV GII', 'NoV GII' ) ,
-           limit=c('prevalence','>250 gc/g', '>500 gc/g','prevalence','>250 gc/g', '>500 gc/g','prevalence','>250 gc/g', '>500 gc/g'), 
-           statistic=c(SaV_fisher$statistic, SaV_fisher_250$statistic, SaV_fisher_500$statistic,GI_fisher$statistic,GI_fisher_250$statistic,GI_fisher_500$statistic,GII_fisher$statistic, GII_fisher_250$statistic, GII_fisher_500$statistic), 
-           p_value=c(SaV_fisher$p.value, SaV_fisher_250$p.value, SaV_fisher_500$p.value,GI_fisher$p.value,GI_fisher_250$p.value,GI_fisher_500$p.value,GII_fisher$p.value, GII_fisher_250$p.value, GII_fisher_500$p.value) 
-)
-sink()
+# save results to file
+write_csv(prop_results, 'results/prop_test_prevalence_treatment.csv')
 
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #  # # # # # # # # # # # # # # # # # # # # 
 # # # # # # # # # # # # # # CORRELATIONS # # # # # # # # # # # # # # # # # # # # # # # # # # # # 
