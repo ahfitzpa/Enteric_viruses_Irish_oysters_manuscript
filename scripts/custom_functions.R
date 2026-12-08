@@ -188,7 +188,7 @@ descp_stats <- function(x) {
 
 # plot prevalence including mean line chart and maximum levels 
 library(directlabels)
-plot_prevalence  <- function(df, ylim.prim, ylim.sec, b, a,UCL, LCL){ 
+plot_prevalence  <- function(df, ylim.prim, ylim.sec, b, a, UCL = NULL, LCL = NULL){ 
   ggplot2::ggplot() +
     ggplot2::geom_bar(data= df,  aes(x = date, y = freq, fill = variable), stat = "identity",
               position = ggplot2::position_dodge(width = 20,preserve = "single")) +
@@ -205,7 +205,7 @@ plot_prevalence  <- function(df, ylim.prim, ylim.sec, b, a,UCL, LCL){
 }
 
 # plot prevalence including mean line chart and maximum levels, includes facet for virus
-plot_prevalence_facet  <- function(df, ylim.prim, ylim.sec, b, a, UCL, LCL){ 
+plot_prevalence_facet  <- function(df, ylim.prim, ylim.sec, b, a, UCL = NULL, LCL = NULL){ 
   ggplot() +
     ggplot2::geom_bar(data= df,  aes(x = date, y = freq, fill = variable), stat = "identity",
      position = position_dodge(width = 20,preserve = "single"))  +

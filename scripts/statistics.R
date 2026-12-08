@@ -294,6 +294,7 @@ clean_cluster <-  clean_seasonal %>%
 df <- clean_cluster
 gower_dist <- daisy(df, metric = "gower")
 gower_mat <- as.matrix(gower_dist)
+set.seed(42)
 tsne_obj <- Rtsne(gower_dist, is_distance = TRUE)
 
 # Most similar and dissimilar clients according to Gower distance:
@@ -351,12 +352,13 @@ ggarrange(plots_clusters[[6]],  plots_clusters[[5]], plots_clusters[[4]],
           plots_clusters[[3]],plots_clusters[[2]],plots_clusters[[1]],
           common.legend = TRUE, legend = 'bottom')
 
+dir.create('figures/source', recursive = TRUE, showWarnings = FALSE)
 #save cluster of 7 as recommnded from checking optimum clustering
 kmode7 <- visualise_tsne_obj(k7_pam_fit)
 kmodeoutput<-  readxl::read_excel('results/kmode-edited.xlsx')
 tablekmode <-   ggtexttable(kmodeoutput, rows = NULL, theme =  ttheme('classic'))
 ggarrange(tablekmode, kmode7,ncol=1, nrow = 2, heights = c(0.2, 0.8))
-ggsave('figures/kmode.png')
+ggsave('figures/source/Fig5A_PAM_tSNE.png')
 
 name_vector  <- c('c1','c2', 'c3', 'c4', 'c5', 'c6', 'c7')
 kmoderesults  <-results_pam(k7_pam_fit)
@@ -384,7 +386,7 @@ fviz_famd_ind(res.famd, col.ind = "cos2",
 fviz_mfa_ind(res.famd,palette = 'nejm',habillage =  'treatment' ,
              addEllipses = TRUE,
              repel = TRUE, geom='point')
-ggsave('figures/FAMD.png')
+ggsave('figures/source/Fig5B_FAMD.png')
 
 library(RColorBrewer)
 # Define the number of colors you want
