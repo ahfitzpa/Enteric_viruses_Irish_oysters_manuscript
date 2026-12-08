@@ -18,7 +18,7 @@ Oysters were sampled from production areas (PA) and end-product (EP) batches at 
 
 ## Datasets (Zenodo)
 
-The anonymized datasets (`DL_clean.csv`, `clean.csv`) are deposited on Zenodo (DOI to be added upon publication). The raw laboratory Excel export is withheld to protect producer confidentiality and internal laboratory records. To reproduce the analyses, download `DL_clean.csv` from Zenodo into a local `data/` directory (`data/DL_clean.csv`).
+The anonymized datasets (`DL_clean.csv`, `clean.csv`) are deposited on Zenodo at <https://zenodo.org/records/24974890>. The raw laboratory Excel export is withheld to protect producer confidentiality and internal laboratory records. To reproduce the analyses, download `DL_clean.csv` from Zenodo into a local `data/` directory (`data/DL_clean.csv`).
 
 ### Columns in `DL_clean.csv`
 
