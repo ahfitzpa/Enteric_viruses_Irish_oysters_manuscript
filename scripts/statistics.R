@@ -17,8 +17,7 @@ clean <- read_csv("data/DL_clean.csv") %>%
   mutate(variable= as.factor(variable))  %>% 
   mutate(treatment = ifelse(treatment  == 0, 'PA', 'EP')) %>%
   mutate(treatment = as.factor(treatment))  %>%
-  mutate(organisation = as.numeric(as.factor(organisation)))  %>%
-  mutate(organisation = as.factor(organisation))
+  mutate(organisation = factor(sub("^Shellfishery_", "", organisation), levels = as.character(1:7)))
 
 clean %>% split(list( .$treatment))%>%
   list2env(., envir = .GlobalEnv)

@@ -6,7 +6,7 @@ Concentration = the 'right' column (positives below the LOQ set to half the LOQ,
 Fig 5 joins the two R-generated plots in figures/source/ (PAM clustering with t-SNE, from
 scripts/statistics.R, and the FAMD biplot) into one lettered figure.
 Season: spring Feb-Apr, summer May-Jul, autumn Aug-Oct, winter Nov-Jan.
-Shellfishery numbers follow the alphabetical order of the organisation names (as in statistics.R).
+Shellfisheries are numbered 1-7 (matching the anonymized Shellfishery_1..Shellfishery_7 labels).
 Usage: python3 scripts/make_figures.py   (needs pandas, numpy, matplotlib, pillow)
 """
 import matplotlib
@@ -30,7 +30,7 @@ d['tr']=np.where(d.treatment==1,'EP','PA')
 d['v']=d.variable.map({'NoV_GI':'NoV GI','NoV_GII':'NoV GII','SaV':'SaV'})
 d['y']=pd.to_numeric(d.right,errors='coerce')
 d['pos']=pd.to_numeric(d.positive,errors='coerce')
-d['org']=d.organisation.astype('category').cat.codes+1
+d['org']=d.organisation.astype(str).str.extract(r'(\d+)')[0].astype(int)
 m=d.date.dt.month
 d['season']=np.select([m.isin([11,12,1]),m.isin([2,3,4]),m.isin([5,6,7]),m.isin([8,9,10])],['Winter','Spring','Summer','Autumn'],default='NA')
 V=['NoV GI','NoV GII','SaV']; C={'EP':'#BC3C29','PA':'#0072B5'}; VC={'NoV GI':'#E18727','NoV GII':'#20854E','SaV':'#7876B1'}

@@ -4,8 +4,8 @@ Recomputes the tables from data/DL_clean.csv and writes
   paper/supplementary/tables/TableS*.csv
   paper/supplementary/Online_Resource_1.docx
 Concentration = 'right' column of DL_clean.csv (positives below the LOQ set to half the LOQ, negatives 0).
-Season: spring Feb-Apr, summer May-Jul, autumn Aug-Oct, winter Nov-Jan. Shellfisheries are numbered 1-7 in the
-alphabetical order of the organisation names (as in scripts/statistics.R).
+Season: spring Feb-Apr, summer May-Jul, autumn Aug-Oct, winter Nov-Jan. Shellfisheries are numbered 1-7
+(matching the anonymized Shellfishery_1..Shellfishery_7 labels).
 Usage (from the repository root): python3 scripts/make_supplement.py   (needs pandas, numpy, scipy, python-docx)
 """
 import itertools
@@ -29,7 +29,7 @@ d['tr'] = np.where(d.treatment == 1, 'EP', 'PA')
 d['v'] = d.variable.map({'NoV_GI': 'NoV GI', 'NoV_GII': 'NoV GII', 'SaV': 'SaV'})
 d['y'] = pd.to_numeric(d.right, errors='coerce')
 d['pos'] = pd.to_numeric(d.positive, errors='coerce')
-d['org'] = d.organisation.astype('category').cat.codes + 1
+d['org'] = d.organisation.astype(str).str.extract(r'(\d+)')[0].astype(int)
 m = d.date.dt.month
 d['season'] = np.select([m.isin([11, 12, 1]), m.isin([2, 3, 4]), m.isin([5, 6, 7]), m.isin([8, 9, 10])],
                         ['Winter', 'Spring', 'Summer', 'Autumn'], default='NA')

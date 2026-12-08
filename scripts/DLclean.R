@@ -88,7 +88,11 @@ clean_FoVIRA <- FoVIRA %>%
   # combine rows by only keeping last row with value in set groups, na.locf function
   mutate_each(funs(na.locf(., na.rm = FALSE, fromLast = FALSE))) %>%
   filter(row_number()==n())   %>%
-  ungroup() 
+  ungroup() %>%
+  # Anonymize producer names (Shellfishery_1..7 alphabetically) and sample IDs (FoVIRA_001..N by date)
+  mutate(organisation = paste0("Shellfishery_", as.numeric(as.factor(organisation)))) %>%
+  arrange(date, lab_number, variable) %>%
+  mutate(lab_number = paste0("FoVIRA_", sprintf("%03d", dense_rank(paste0(date, "_", lab_number)))))
 
 # save this dataset as clean dataset in csv file for use in other scripts, location should be within rproject folder
 write_csv(clean_FoVIRA, path = "data/DL_clean.csv")

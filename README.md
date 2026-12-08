@@ -18,17 +18,17 @@ Oysters were sampled from production areas (PA) and end-product (EP) batches at 
 
 ## Datasets (Zenodo)
 
-The raw and cleaned datasets (`rawdata020419.xlsx`, `DL_clean.csv`, `clean.csv`) are deposited on Zenodo (DOI to be added upon publication). To reproduce the analyses from scratch, download the datasets from Zenodo into a local `data/` directory (`data/rawdata/rawdata020419.xlsx`, `data/DL_clean.csv`).
+The anonymized datasets (`DL_clean.csv`, `clean.csv`) are deposited on Zenodo (DOI to be added upon publication). The raw laboratory Excel export is withheld to protect producer confidentiality and internal laboratory records. To reproduce the analyses, download `DL_clean.csv` from Zenodo into a local `data/` directory (`data/DL_clean.csv`).
 
 ### Columns in `DL_clean.csv`
 
-`lab_number` sample ID; `date` date sampled; `organisation` shellfishery; `product_type` End product or Production area; `depurated`; `treatment` (1 = EP, 0 = PA); `variable` (NoV_GI, NoV_GII, SaV); `status` censored (TRUE/FALSE); `left`, `right` lower and upper bounds of the result (positive results below the limit of quantification have `left` = 0 and `right` = ½ LOQ: 50 gc/g for NoV, 81.5 gc/g for SaV); `detected` measured value (gc/g); `positive` (1/0). The concentration used in the analyses is `right`.
+`lab_number` anonymized sample ID (`FoVIRA_001`–`FoVIRA_428`); `date` date sampled; `organisation` anonymized shellfishery (`Shellfishery_1`–`Shellfishery_7`); `product_type` End product or Production area; `depurated`; `treatment` (1 = EP, 0 = PA); `variable` (NoV_GI, NoV_GII, SaV); `status` censored (TRUE/FALSE); `left`, `right` lower and upper bounds of the result (positive results below the limit of quantification have `left` = 0 and `right` = ½ LOQ: 50 gc/g for NoV, 81.5 gc/g for SaV); `detected` measured value (gc/g); `positive` (1/0). The concentration used in the analyses is `right`.
 
 ## Reproducing the manuscript
 
-Run from the repository root (the RStudio project is `SaV.Rproj`) after placing the Zenodo datasets in `data/`:
+Run from the repository root (the RStudio project is `SaV.Rproj`) after placing `DL_clean.csv` from Zenodo in `data/`:
 
-1. `scripts/DLclean.R` – raw Excel file to `data/DL_clean.csv` (applies the half-LOQ substitution).
+1. (`scripts/DLclean.R` – cleaning and anonymization script used on the confidential raw laboratory export to generate `data/DL_clean.csv`.)
 2. `scripts/statistics.R` – Shapiro-Wilk, Wilcoxon, Kruskal-Wallis, proportion tests, Kendall correlations, PAM clustering with t-SNE, FAMD. Writes to `results/` and `figures/`.
 3. `scripts/monthly-stats.R` – monthly prevalence and summary statistics.
 4. `python3 scripts/make_figures.py` – manuscript Figs 1–5 (`figures/Fig1.png`–`Fig5.png`). Fig. 5 joins the two R plots in `figures/source/`. Colours are consistent throughout: EP red, PA blue.
