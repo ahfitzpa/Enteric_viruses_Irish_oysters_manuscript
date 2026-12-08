@@ -9,13 +9,18 @@ Season: spring Feb-Apr, summer May-Jul, autumn Aug-Oct, winter Nov-Jan.
 Shellfishery numbers follow the alphabetical order of the organisation names (as in statistics.R).
 Usage: python3 scripts/make_figures.py   (needs pandas, numpy, matplotlib, pillow)
 """
-import pandas as pd, numpy as np, matplotlib
+import matplotlib
+import numpy as np
+import pandas as pd
+
 matplotlib.use('Agg')
+import os
+
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from PIL import Image
-import os
+
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))  # run from repository root
 O='figures/Fig'
 plt.rcParams.update({'font.family':'DejaVu Sans','font.size':8,'axes.spines.top':False,'axes.spines.right':False,'axes.linewidth':.6})
@@ -56,7 +61,7 @@ ax[0,0].set_ylabel('Prevalence (proportion positive)'); ax[1,0].set_ylabel('Geno
 h=[Patch(color=C['EP'],label='EP'),Patch(color=C['PA'],label='PA'),Line2D([],[],color='k',lw=1.2,label='Monthly maximum'),Line2D([],[],color='k',lw=1.2,ls=':',label='Monthly mean')]
 f.legend(handles=h,loc='lower center',ncol=4,frameon=False,fontsize=7.5); f.tight_layout(rect=(0,.04,1,1)); f.savefig(O+'2.png',dpi=300); plt.close()
 def box(a,data,pos,col,w=.32):
-    b=a.boxplot(data,positions=pos,widths=w,patch_artist=True,showfliers=True,flierprops=dict(marker='o',ms=2,mfc=col,mec=col,alpha=.6),medianprops=dict(color='k',lw=.8),whiskerprops=dict(lw=.6),capprops=dict(lw=.6),boxprops=dict(lw=.6))
+    b=a.boxplot(data,positions=pos,widths=w,patch_artist=True,showfliers=True,flierprops={'marker': 'o','ms': 2,'mfc': col,'mec': col,'alpha': .6},medianprops={'color': 'k','lw': .8},whiskerprops={'lw': .6},capprops={'lw': .6},boxprops={'lw': .6})
     for p in b['boxes']: p.set_facecolor(col); p.set_alpha(.5); p.set_edgecolor(col)
 def sl(a): a.set_yscale('symlog',linthresh=100); a.set_ylim(0,12000); a.set_yticks([0,50,100,1000,10000]); a.set_yticklabels(['0','50','100','1000','10000'])
 # Fig 3: (A) sample type; (B-D) shellfishery by virus; colour = sample type throughout
@@ -93,7 +98,11 @@ f.tight_layout(); f.savefig(O+'4.png',dpi=300); plt.close()
 M='figures/source/'
 A=Image.open(M+'Fig5A_PAM_tSNE.png').convert('RGB'); B=Image.open(M+'Fig5B_FAMD.png').convert('RGB')
 W=2300; A=A.resize((W,int(A.height*W/A.width))); B=B.resize((W,int(B.height*W/B.width)))
-from PIL import ImageDraw,ImageFont
-ft=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',90)
+from PIL import ImageDraw, ImageFont
+
+try:
+    ft = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 90)
+except OSError:
+    ft = ImageFont.load_default()
 c=Image.new('RGB',(W,A.height+B.height),'white'); c.paste(A,(0,0)); c.paste(B,(0,A.height))
 dr=ImageDraw.Draw(c); dr.text((20,10),'A',fill='black',font=ft); dr.text((20,A.height+10),'B',fill='black',font=ft); c.save(O+'5.png')

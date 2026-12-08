@@ -8,15 +8,18 @@ Season: spring Feb-Apr, summer May-Jul, autumn Aug-Oct, winter Nov-Jan. Shellfis
 alphabetical order of the organisation names (as in scripts/statistics.R).
 Usage (from the repository root): python3 scripts/make_supplement.py   (needs pandas, numpy, scipy, python-docx)
 """
-import os, itertools
-import numpy as np, pandas as pd
-from scipy import stats
+import itertools
+import os
+
+import numpy as np
+import pandas as pd
 from docx import Document
-from docx.shared import Pt, Cm
 from docx.enum.section import WD_ORIENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Cm, Pt
+from scipy import stats
 
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 OUT = 'paper/supplementary/'; os.makedirs(OUT + 'tables', exist_ok=True)
@@ -135,8 +138,8 @@ for h, sz in (('Heading 1', 13), ('Title', 15)):
 doc.add_paragraph('Online Resource 1', style='Title')
 p = doc.add_paragraph(); p.add_run('Enteric viruses in Irish oysters: the interplay of treatment, geographical location and seasonality').italic = True
 doc.add_paragraph('Amy H. Fitzpatrick, Agnieszka Rupnik, Leon Devilly, James Fahy, William Doré, Sinéad Keaveney')
-doc.add_paragraph('Food and Environmental Virology. Corresponding author: Amy H. Fitzpatrick, [corresponding author email]')
-doc.add_paragraph('This file contains supplementary tables S1–S11. The tables are reproduced from the analysis code and data at https://github.com/ahfitzpa/SaV (scripts/make_supplement.py). '
+doc.add_paragraph('Food and Environmental Virology. Corresponding author: Sinéad Keaveney, sinead.keaveney@marine.ie')
+doc.add_paragraph('This file contains supplementary tables S1–S11. The tables are reproduced from the analysis code and data at https://github.com/ahfitzpa/Enteric_viruses_Irish_oysters_manuscript (scripts/make_supplement.py). '
                   'NoV, norovirus; GI/GII, genogroup I/II; SaV, sapovirus; PA, production area; EP, end-product; LOQ, limit of quantification; gc/g, genome copies per gram.')
 
 def border(tbl):

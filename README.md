@@ -48,5 +48,6 @@ The PA versus EP proportion tests in `scripts/statistics.R` compute counts direc
 
 ## Contact
 
-Amy H. Fitzpatrick, UCD School of Veterinary Medicine, University College Dublin.
+- Corresponding author: Sinéad Keaveney (sinead.keaveney@marine.ie), Marine Institute, Rinville, Oranmore, Co. Galway, Ireland.
+- Code & repository: Amy H. Fitzpatrick, UCD School of Veterinary Medicine, University College Dublin.
 
